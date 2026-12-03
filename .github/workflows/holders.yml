@@ -1,0 +1,130 @@
+# Scheduled SPV debt/equity holders workflow (rules/sources.md section 8).
+#
+# Searches EDGAR full text for vehicle search phrases (when configured via staging input or --phrase),
+# saves each search page under raw/efts/<date>/ and each matching filing under raw/<filer cik>/<accession>/
+# with manifest lines, then runs tools/parse_holders.py to propose candidate positions for review.
+# Nothing under data/ is modified here.
+#
+# Schedule: 15 4 * * 2-6 (weekday evenings Central, Tue-Sat UTC, staggered after press collection).
+# Scheduled runs are gated behind vars.ENABLE_SCHEDULED_COLLECTION == 'true' so public forks stay green.
+name: holders
+
+on:
+  schedule:
+    - cron: "15 4 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      phrase:
+        description: "One search phrase (blank = all configured vehicle phrases)"
+        required: false
+        default: ""
+      max:
+        description: "Filings to fetch in this run"
+        required: false
+        default: "25"
+      since:
+        description: "Earliest filing date, YYYY-MM-DD"
+        required: false
+        default: "2025-01-01"
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: write
+
+concurrency:
+  group: holders
+  cancel-in-progress: false
+
+jobs:
+  holders:
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_SCHEDULED_COLLECTION == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Start the run branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          STAMP=$(date -u +%Y-%m-%d-%H%M)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          echo "BRANCH=automated/holders-$STAMP" >> "$GITHUB_ENV"
+          echo "BASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git checkout -b "automated/holders-$STAMP"
+
+      - name: Search EDGAR and fetch the holders' filings, then propose candidate rows
+        env:
+          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+          INPUT_MAX: ${{ inputs.max || '25' }}
+          INPUT_SINCE: ${{ inputs.since || '2025-01-01' }}
+          INPUT_PHRASE: ${{ inputs.phrase }}
+        run: |
+          set -u
+          ARGS=(--max "$INPUT_MAX" --since "$INPUT_SINCE")
+          if [ -n "$INPUT_PHRASE" ]; then ARGS+=(--phrase "$INPUT_PHRASE"); fi
+          python3 tools/fetch_holders.py "${ARGS[@]}"
+          rc=$?
+          if [ "$rc" -eq 2 ]; then echo "No user agent set; stopping."; exit 2; fi
+          RECORD=$(ls -1 runs/holders_*.md | sort | tail -1)
+          python3 tools/parse_holders.py --run "$RECORD"
+          git add raw/ runs/ staging/
+          if git diff --cached --quiet; then echo "PUSHED=0" >> "$GITHUB_ENV"; exit 0; fi
+          N=$(git diff --cached --name-only -- raw/ | grep -v '^raw/manifest.tsv$' | grep -v '^raw/efts/' | grep -vc 'index\.json$' || true)
+          git commit -q -m "Holders fetch $STAMP: $N filing document(s) saved" \
+            -m "Co-Authored-By: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+          git push -q -u origin "$BRANCH"
+          echo "PUSHED=1" >> "$GITHUB_ENV"
+
+      - name: Run the repository checks (same as ci.yml) and post them as a check run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          OUT=/tmp/checks.txt
+          : > "$OUT"
+          FAILS=0
+          for CMD in "python3 tools/check.py --manifest-only" "python3 tools/circular.py --check" "python3 rules/tests/run_known_cases.py" "python3 -m pytest -q tools/tests"; do
+            if [ "$CMD" = "python3 -m pytest -q tools/tests" ]; then python3 -m pip install --quiet pytest pyyaml; fi
+            echo "\$ $CMD" >> "$OUT"
+            $CMD >> "$OUT" 2>&1
+            rc=$?
+            echo "exit $rc" >> "$OUT"; echo >> "$OUT"
+            if [ "$rc" -ne 0 ]; then FAILS=$((FAILS+1)); fi
+          done
+          if [ "$FAILS" -eq 0 ]; then CONCLUSION=success; else CONCLUSION=failure; fi
+          echo "CHECKS_CONCLUSION=$CONCLUSION" >> "$GITHUB_ENV"
+          HEAD_SHA=$(git rev-parse HEAD)
+          if [ "${PUSHED:-0}" = "1" ]; then
+            python3 - "$HEAD_SHA" "$CONCLUSION" "$OUT" <<'PY'
+          import json, subprocess, sys
+          sha, conclusion, out = sys.argv[1], sys.argv[2], open(sys.argv[3], encoding="utf-8", errors="replace").read()
+          body = {"name": "checks", "head_sha": sha, "status": "completed", "conclusion": conclusion,
+                  "output": {"title": f"holders self-check: {conclusion}",
+                             "summary": "tools/check.py --manifest-only, tools/circular.py --check, rules/tests/run_known_cases.py, and pytest tools/tests, run inside the holders job on this branch head (same commands as ci.yml).",
+                             "text": out[-60000:]}}
+          subprocess.run(["gh", "api", "-X", "POST", "repos/${{ github.repository }}/check-runs", "--input", "-"],
+                         input=json.dumps(body), text=True, check=True)
+          PY
+          fi
+          tail -40 "$OUT"
+
+      - name: Open a pull request with the saved filings and candidates
+        if: always() && env.PUSHED == '1'
+        env:
+          GH_TOKEN: ${{ secrets.PR_BOT_TOKEN || github.token }}
+        run: |
+          set -e
+          RECORD=$(git diff --name-only "$BASE_SHA" HEAD -- runs/ | sort | tail -1)
+          python3 tools/holders_pr_body.py "$RECORD" > /tmp/pr_body.md
+          gh pr create --base "${{ github.ref_name }}" --head "$BRANCH" \
+            --title "Holders fetch $STAMP" --body-file /tmp/pr_body.md
+
+      - name: Fail the job if the repository checks failed
+        if: always() && env.CHECKS_CONCLUSION == 'failure'
+        run: exit 1

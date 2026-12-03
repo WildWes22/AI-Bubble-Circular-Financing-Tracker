@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Worked cases for tools/holdings.py classify() and for docs/builder_instruction.md section 2 (rendered there by
+tools/render_13f_examples.py; tools/tests/test_holdings.py holds each row to its expected kind).
+
+Every row is copied from a real SEC EDGAR 13F-HR information table. Sources: NVIDIA 0001045810-26-000084 (in raw/),
+Vanguard 0000102909-26-000031, and BlackRock 0002012383-26-003985 (excerpted from public EDGAR tables; those two
+filings are not stored in raw/ because neither filer is a tracked company). Where a field was omitted from the
+excerpt, the XML element is absent and the comment notes it; classification never depends on an absent field.
+This is a unit-test fixture, not a data/ record source.
+
+Each row's expectation is the XML comment before it: expect=<kind> | <reason> | <source>
+-->
+<informationTable xmlns="http://www.sec.gov/edgar/document/thirteenf/informationtable">
+<!-- expect=stake | Common stock, share type SH, no put/call: a candidate T1 stake when the issuer is tracked (here CoreWeave). | NVIDIA 13F-HR 0001045810-26-000084, raw/1045810/000104581026000084/information_table.xml -->
+<infoTable><nameOfIssuer>COREWEAVE INC</nameOfIssuer><titleOfClass>COM CL A</titleOfClass><cusip>21873S108</cusip><value>4113227313</value><shrsOrPrnAmt><sshPrnamt>47213353</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt><investmentDiscretion>SOLE</investmentDiscretion><votingAuthority><Sole>47213353</Sole><Shared>0</Shared><None>0</None></votingAuthority></infoTable>
+<!-- expect=bond | Share type PRN is a principal amount: a note or bond, not an equity stake, whatever the class says. | BlackRock 13F-HR 0002012383-26-003985; value omitted -->
+<infoTable><nameOfIssuer>AKAMAI TECHNOLOGIES INC</nameOfIssuer><titleOfClass>NOTE 0.375% 9/0</titleOfClass><cusip>00971TAL5</cusip><shrsOrPrnAmt><sshPrnamt>25826000</sshPrnamt><sshPrnamtType>PRN</sshPrnamtType></shrsOrPrnAmt></infoTable>
+<!-- expect=preferred | A class containing DEP SHS is a depositary preferred, not common equity, even with share type SH. | BlackRock 13F-HR 0002012383-26-003985; value and shares omitted -->
+<infoTable><nameOfIssuer>ALBEMARLE CORP</nameOfIssuer><titleOfClass>7.25% DEP SHS A</titleOfClass><cusip>012653200</cusip><shrsOrPrnAmt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+<!-- expect=preferred | A class containing DEP CONV or PFD is a preferred, not common equity. | BlackRock 13F-HR 0002012383-26-003985; value and shares omitted -->
+<infoTable><nameOfIssuer>BOEING CO</nameOfIssuer><titleOfClass>DEP CONV PFD A</titleOfClass><cusip>097023204</cusip><shrsOrPrnAmt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+<!-- expect=option | Class OPTIONS is an option even with putCall blank; so is any row with putCall CALL or PUT. No row. | BlackRock 13F-HR 0002012383-26-003985; value omitted -->
+<infoTable><nameOfIssuer>ALPHABET INC</nameOfIssuer><titleOfClass>OPTIONS</titleOfClass><cusip>02079K907</cusip><shrsOrPrnAmt><sshPrnamt>17600</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+<!-- expect=stake | Class A common of an issuer that also has class C: both are stakes in Alphabet, one position, each class's share count listed separately because the CUSIPs differ. | BlackRock 13F-HR 0002012383-26-003985; value and shares omitted -->
+<infoTable><nameOfIssuer>ALPHABET INC</nameOfIssuer><titleOfClass>CAP STK CL A</titleOfClass><cusip>02079K305</cusip><shrsOrPrnAmt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+<!-- expect=stake | One position listed once per other manager: BlackRock's table has 23 rows of this class C, otherManager 2 to 47; three sample rows appear below. Summed before one row is written, with the count in notes (full 23-row filing total: value 124,757,490,119 and 366,136,908 SH). | BlackRock 13F-HR 0002012383-26-003985, otherManager 2 -->
+<infoTable><nameOfIssuer>ALPHABET INC</nameOfIssuer><titleOfClass>CAP STK CL C</titleOfClass><cusip>02079K107</cusip><value>4042813996</value><shrsOrPrnAmt><sshPrnamt>11864806</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt><otherManager>2</otherManager></infoTable>
+<!-- expect=stake | Same position, otherManager 3. | BlackRock 13F-HR 0002012383-26-003985 -->
+<infoTable><nameOfIssuer>ALPHABET INC</nameOfIssuer><titleOfClass>CAP STK CL C</titleOfClass><cusip>02079K107</cusip><value>8223760</value><shrsOrPrnAmt><sshPrnamt>24135</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt><otherManager>3</otherManager></infoTable>
+<!-- expect=stake | Same position, otherManager 21. | BlackRock 13F-HR 0002012383-26-003985 -->
+<infoTable><nameOfIssuer>ALPHABET INC</nameOfIssuer><titleOfClass>CAP STK CL C</titleOfClass><cusip>02079K107</cusip><value>46612482372</value><shrsOrPrnAmt><sshPrnamt>136797800</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt><otherManager>21</otherManager></infoTable>
+<!-- expect=stake | ADR and ADS classes (SPONSORED ADR, SPONSORED ADS, SPON ADR NEW, ADR) are common equity: a stake in TSMC. | BlackRock 13F-HR 0002012383-26-003985; value and shares omitted -->
+<infoTable><nameOfIssuer>TAIWAN SEMICONDUCTOR MFG LTD</nameOfIssuer><titleOfClass>SPONSORED ADS</titleOfClass><cusip>874039100</cusip><shrsOrPrnAmt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+<!-- expect=warrant | A class starting with *W (written *W EXP <date>) is a warrant, not a stake, even with share type SH. A warrant over a tracked company is a T5 candidate only if a filing of either party describes the grant. | Vanguard 13F-HR 0000102909-26-000031; value omitted -->
+<infoTable><nameOfIssuer>ALTISOURCE PORTFOLIO SOLUTIO</nameOfIssuer><titleOfClass>*W EXP 04/30/203</titleOfClass><cusip>L0175J112</cusip><shrsOrPrnAmt><sshPrnamt>769471</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+<!-- expect=right | A class starting with RIGHT is a right, not a stake. No row. | BlackRock 13F-HR 0002012383-26-003985; value omitted -->
+<infoTable><nameOfIssuer>GEN DIGITAL INC</nameOfIssuer><titleOfClass>RIGHT 99/99/9999</titleOfClass><cusip>668771116</cusip><shrsOrPrnAmt><sshPrnamt>14</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+</informationTable>

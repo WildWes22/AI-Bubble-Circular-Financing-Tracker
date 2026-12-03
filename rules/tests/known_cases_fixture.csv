@@ -1,0 +1,25 @@
+tie_id,giver_id,receiver_id,intermediary_ids,flow_type,direction,bought,overlap_group,status,deal_verb,press_verb,signed_date,closed_date,first_recorded,last_primary_read,source_class,verified,funds_class,circular_pair_id,anthropic_coi,notes
+T0001,nvidia,nscale,,T2,,,,signed,,,,,2026-11-18,,filing,false,core,,false,"Pair 1. Convertible notes; planning record: $2.0bn. Nscale S-1/A 12 Nov 2026. FIXTURE, not verified"
+T0002,nvidia,nscale,,T1,,,,signed,,,,,2026-11-18,,filing,false,core,,false,Pair 1. Shareholder (>5% after Series B). FIXTURE
+T0003,nvidia,nscale,,T3,,Ward County TX lease,,signed,,,2025-10-14,,2026-11-18,,filing,false,o1_open,,false,Pair 1. Lease guarantee up to $860.3m. FIXTURE
+T0004,nscale,nvidia,,P1,,NVIDIA GPUs via third-party OEMs,,signed,,,,,2026-11-18,,filing,false,purchase,,false,Pair 1. Nscale buys NVIDIA chips. FIXTURE
+T0005,nvidia,nscale,,T4,,reserved GPU cluster capacity,,signed,,,2025-07-01,,2026-11-18,,filing,false,other,,false,Pair 1. NVIDIA MSA $1.2bn: NVIDIA is Nscale's customer. T4 does not form a pair. FIXTURE
+T0006,openai,cerebras,,T2,,,,drawn,,,2026-01-01,,2026-11-18,,filing,false,core,,false,"Pair 2. Loan $1,004.6m, repayable in services. Cerebras 10-Q. FIXTURE"
+T0007,openai,cerebras,,P2,,compute services,,signed,,,,,2026-11-18,,filing,false,purchase,,false,Pair 2. Repayment in services means OpenAI takes Cerebras compute; recorded as a P2 purchase. FIXTURE; the leg's own filing terms to be read
+T0008,amazon,anthropic,,T2,,,,drawn,,,,,2026-11-18,,filing,false,core,,true,"Pair 3. Convertible notes $6,203m drawn at 30 Sep 2026. Anthropic S-1/A. FIXTURE"
+T0009,anthropic,amazon,,P2,,AWS compute capacity,,signed,,,,,2026-11-18,,filing,false,purchase,,true,Pair 3. Anthropic is Amazon's cloud customer. FIXTURE
+T0010,microsoft,nscale,,P2,,GPU capacity up to ~$43.8bn through 2033,,signed,,,,,2026-11-18,,filing,false,purchase,,false,Pair 4. Microsoft buys Nscale capacity. FIXTURE
+T0011,anthropic,nscale,,P2,,GPU capacity up to ~$44.6bn,,signed,,,2026-08-25,,2026-11-18,,filing,false,purchase,,true,Pair 4. Anthropic buys Nscale capacity. FIXTURE
+T0012,microsoft,anthropic,,T1,,,,announced,,,,,2026-11-18,,company_release,false,core,,true,"Microsoft up to $5bn into Anthropic, company release only. Status below the floor. FIXTURE"
+T0013,anthropic,microsoft,,P2,,Azure compute $30bn,,signed,,,,,2026-11-18,,filing,false,purchase,,true,Purchase leg; S-1 shows Microsoft compute >= $44.9bn. FIXTURE
+T0014,softbank,openai,,T1,,,,committed,,,,,2026-11-18,,press,false,core,,false,Pair 5. SoftBank funds OpenAI with $30bn of bridge loans it borrowed. No purchase leg from OpenAI to SoftBank is in the record. FIXTURE
+T0015,nvidia,openai,,T1,,,,committed,,,,,2026-11-18,,press,false,core,,false,OpenAI stake $30bn (press; filing pending). FIXTURE
+T0016,nvidia,openai,sb-energy,T3,,Ohio campus leases,,signed,,,2026-08-17,,2026-11-18,,filing,false,o1_open,,false,Guarantee capped at $105bn through lessor SB Energy. NVIDIA 8-K 17 Aug 2026. FIXTURE
+T0017,openai,nvidia,,P1,,NVIDIA AI compute infrastructure at the Ohio site,,signed,,,,,2026-11-18,,filing,false,purchase,,false,"Purchase leg: site hosts NVIDIA compute, OpenAI reimburses NVIDIA. FIXTURE"
+T0018,nvidia,coreweave,,T1,,,,closed,,,2026-01-01,,2026-11-18,,filing,false,core,,false,"$2.0bn private placement, CoreWeave 10-Q. FIXTURE"
+T0019,coreweave,nvidia,,P1,,NVIDIA GPUs,,signed,,,,,2026-11-18,,filing,false,purchase,,false,CoreWeave buys NVIDIA GPUs. FIXTURE
+T0020,nvidia,coreweave,,T4,,residual unsold capacity through 13 Apr 2032,,signed,,,2025-09-09,,2026-11-18,,filing,false,other,,false,"NVIDIA buys CoreWeave capacity, $6.3bn order form. T4, not a pair leg. FIXTURE"
+T0021,nvidia,anthropic,,T1,,,,announced,,,,,2026-11-18,,company_release,false,core,,true,"up to $10bn, company release. Below the status floor. FIXTURE"
+T0022,anthropic,nvidia,,P1,,Grace Blackwell and Vera Rubin systems up to 1 GW,,announced,,,,,2026-11-18,,company_release,false,purchase,,true,"Purchase leg, company release. Below the status floor. FIXTURE"
+T0023,nvidia,meta,,T1,,,,committed,,,,,2026-11-18,,company_release,false,core,,false,"$3bn into Meta's offering, NVIDIA release. FIXTURE"
+T0024,meta,nvidia,,P1,,NVIDIA infrastructure (intent),,announced,,,,,2026-11-18,,company_release,false,purchase,,false,Purchase leg is intent only. Below the status floor. FIXTURE

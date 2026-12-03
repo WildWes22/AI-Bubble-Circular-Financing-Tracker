@@ -1,0 +1,46 @@
+entity_id,name,ticker,cik,cik_source,list_membership,category,kind,notes
+spacex,Space Exploration Technologies (SpaceX),SPCX,1181412,project record (SEC EDGAR),basket;borrowers;capex,Model labs,public,Borrower list row: SpaceX (xAI)
+anthropic,Anthropic,ANT,2130357,project record (S-1),basket;borrowers,Model labs,private,"Listing pending at list publication; borrower list: model lab (private, listing pending)"
+nvidia,Nvidia,NVDA,1045810,project record,basket,GPU and accelerator makers,public,
+amd,Advanced Micro Devices,AMD,2488,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: ADVANCED MICRO DEVICES INC",basket,GPU and accelerator makers,public,
+broadcom,Broadcom,AVGO,1730168,project record,basket,GPU and accelerator makers,public,
+marvell,Marvell Technology,MRVL,1835632,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Marvell Technology, Inc",basket,GPU and accelerator makers,public,
+cerebras,Cerebras Systems,CBRS,2021728,project record (verified SEC CIK),basket,GPU and accelerator makers,public,
+coreweave,CoreWeave,CRWV,1769628,project record,basket;borrowers;capex,Neoclouds,public,
+nebius,Nebius Group,NBIS,1513845,project record,basket;borrowers,Neoclouds,public,"Foreign private issuer (6-K, 20-F)"
+iren,IREN,IREN,1878848,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: IREN Ltd",basket;borrowers,Neoclouds,public,
+applied-digital,Applied Digital,APLD,1144879,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Applied Digital Corp",basket;borrowers,Neoclouds,public,Borrower list: neocloud / landlord. CIK also recorded in entities.csv from its own filing on 21 Nov
+microsoft,Microsoft,MSFT,789019,project record,basket;borrowers;capex,Hyperscalers,public,
+alphabet,Alphabet,GOOGL,1652044,project record,basket;borrowers;capex,Hyperscalers,public,
+amazon,Amazon,AMZN,1018724,project record,basket;borrowers;capex,Hyperscalers,public,
+meta,Meta Platforms,META,1326801,project record,basket;borrowers;capex,Hyperscalers,public,
+oracle,Oracle,ORCL,1341439,project record,basket;borrowers;capex,Hyperscalers,public,
+asml,ASML Holding (NY-listed ADR),ASML,937966,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: ASML HOLDING NV",basket,Semiconductor equipment,public,"Foreign private issuer (20-F, 6-K) rather than 8-K/10-Q/10-K; both forms are in the collector's form list"
+applied-materials,Applied Materials,AMAT,6951,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: APPLIED MATERIALS INC /DE",basket,Semiconductor equipment,public,
+lam-research,Lam Research,LRCX,707549,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: LAM RESEARCH CORP",basket,Semiconductor equipment,public,
+kla,KLA,KLAC,319201,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: KLA CORP",basket,Semiconductor equipment,public,
+vertiv,Vertiv,VRT,1674101,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Vertiv Holdings Co",basket,Data-centre power and REITs,public,
+ge-vernova,GE Vernova,GEV,1996810,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: GE Vernova Inc",basket,Data-centre power and REITs,public,
+constellation,Constellation Energy,CEG,1868275,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Constellation Energy Corp",basket,Data-centre power and REITs,public,
+vistra,Vistra,VST,1692819,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Vistra Corp",basket,Data-centre power and REITs,public,
+equinix,Equinix,EQIX,1101239,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: EQUINIX INC",basket,Data-centre power and REITs,public,
+digital-realty,Digital Realty,DLR,1297996,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: DIGITAL REALTY TRUST, INC",basket,Data-centre power and REITs,public,
+terawulf,TeraWulf,WULF,1083301,TeraWulf 8-K acc. 0001628280-26-069810,borrowers;considered,Converted miner,public,Considered for the basket and left out (smaller converted miner)
+hyperion-spv,Hyperion (Beignet Investor LLC; Meta and Blue Owl funds),,,,borrowers,Special-purpose vehicle,spv,Not an SEC filer in the record; seen through Meta's filings
+stargate-jacquard,"Stargate Jacquard (Vantage Data Centers; Oracle lessee, OpenAI end user)",,,,borrowers,Special-purpose vehicle,spv,Press-sourced in the borrower list
+valor-compute,Valor Compute Infrastructure (xAI chips),,2074951,"Form D/A accession 0001012975-26-000462 (EDGAR, 15 May 2026), found by full-text search 20 Nov 2026; not yet in raw/",borrowers,Special-purpose vehicle,spv,"Valor Compute Infrastructure L.P., adviser Valor Management LLC. SpaceX's 424B4 and 10-Qs name Valor Equity Partners as lessor to CTC and record the three leases as the company's debt (failed sale-leasebacks, T0030); they do not name this fund. Whether this row and entities.csv valor-equity-partners are one party is open. Note corrected 20 Nov 2026: the earlier text said the fund was consolidated in SpaceX's 10-Q, which the 10-Q does not say"
+el-paso-venture,El Paso venture (Meta and BlackRock funds; Meta's 10-Q: the Texas Venture),,,,borrowers,Special-purpose vehicle,spv,Seen through Meta's filings
+crusoe-blue-owl,Crusoe and Blue Owl (Stargate Abilene and others),,,,borrowers,Developer and lender,private,Press-sourced in the borrower list
+nscale,Nscale,,2110365,project record (NSCALE Ltd),borrowers,Neocloud (pre-listing),private,S-1 filed 18 Sep 2026; S-1/A 12 Nov 2026
+openai,OpenAI,,,,borrowers,Model lab (private),private,No SEC filings; seen through counterparties' filings
+softbank,SoftBank Group,,1065521,"SEC company_tickers.json (fetched 2026-11-19), matched by name: SOFTBANK GROUP CORP., ticker SFBQF (no ticker in this file)",borrowers,Stargate sponsor,public,"Tokyo-listed; not an SEC registrant in the record; consolidated financial reports from group.softbank. Foreign issuer without a registered ADR; files as a holder (13D/13G, 13F) if at all"
+micron,Micron,MU,723125,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: MICRON TECHNOLOGY INC",considered,Memory,public,Considered and left out: outside the six categories
+sk-hynix,SK Hynix,SKHY,2120882,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: SK hynix Inc",considered,Memory,public,"Considered and left out; US shares listed 2026. Foreign private issuer (20-F, 6-K) rather than 8-K/10-Q/10-K; both forms are in the collector's form list"
+tsmc,TSMC,TSM,1046179,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD",considered,Foundry,public,"Considered and left out. Foreign private issuer (20-F, 6-K) rather than 8-K/10-Q/10-K; both forms are in the collector's form list"
+arm,Arm,ARM,1973239,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: ARM HOLDINGS PLC /UK",considered,CPU IP,public,Considered and left out
+dell,Dell,DELL,1571996,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Dell Technologies Inc",considered,Servers,public,Considered and left out
+super-micro,Super Micro,SMCI,1375365,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Super Micro Computer, Inc",considered,Servers,public,Considered and left out
+arista,Arista,ANET,1596532,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Arista Networks, Inc",considered,Networking,public,Considered and left out
+core-scientific,Core Scientific,CORZ,1839341,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Core Scientific, Inc./tx",considered,Converted miner,public,Considered and left out
+cipher,Cipher Mining,CIFR,1819989,Cipher 8-K acc. 0001819989-26-000047,considered,Converted miner,public,Considered and left out
+eaton,Eaton,ETN,1551182,"SEC company_tickers.json (fetched 2026-11-19), matched by ticker: Eaton Corp plc",considered,Diversified,public,Considered and left out

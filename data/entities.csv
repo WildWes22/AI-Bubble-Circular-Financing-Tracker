@@ -1,0 +1,28 @@
+entity_id,name,kind,ticker,cik,tracked,list_membership,notes
+broadcom,Broadcom,public,AVGO,1730168,true,basket,
+anthropic,Anthropic,private,ANT,2130357,true,basket;borrowers,
+north-star-spv,north-star-spv,spv,,,false,,Outside counterparty node
+amazon,Amazon,public,AMZN,1018724,true,basket;borrowers;capex,
+alphabet,Alphabet,public,GOOGL,1652044,true,basket;borrowers;capex,
+amd,Advanced Micro Devices,public,AMD,,true,basket,
+micron,Micron,public,MU,,true,considered,
+microsoft,Microsoft,public,MSFT,789019,true,basket;borrowers;capex,
+nvidia,Nvidia,public,NVDA,1045810,true,basket,
+tsmc,TSMC,public,TSM,,true,considered,
+coreweave,CoreWeave,public,CRWV,1769628,true,basket;borrowers;capex,
+unnamed-ai-clouds,unnamed-ai-clouds,private,,,false,,Outside counterparty node
+openai,OpenAI,private,,,true,borrowers,
+sb-energy,sb-energy,private,,,false,,Outside counterparty node
+nscale,Nscale,private,,2110365,true,borrowers,
+unnamed-ecosystem,unnamed-ecosystem,private,,,false,,Outside counterparty node
+unnamed-supplier,unnamed-supplier,private,,,false,,Outside counterparty node
+oracle,Oracle,public,ORCL,1341439,true,basket;borrowers;capex,
+unnamed-customers,unnamed-customers,private,,,false,,Outside counterparty node
+spacex,Space Exploration Technologies Corp. (SpaceX; xAI merged 2 Feb 2026),public,SPCX,1181412,true,basket;borrowers;capex,Added 2026-11-20 from data/companies.csv when its first ties were read from its own filings
+valor-equity-partners,"Valor Equity Partners (together with its affiliates, “Valor”; the Valor Entities)",private,,,false,,"Outside counterparty node, 2026-11-20. Named as the filings name it. data/companies.csv row valor-compute (""Valor Compute Infrastructure (xAI chips)"") describes the same leases; whether the two are one entity is flagged for maintainer review. Founder, CEO and CIO Antonio J. Gracias is a SpaceX director (since October 2010); the 424B4 biography also lists him as a Neuralink director since May 2026, a Boring Company director since May 2026, a SolarCity director 2012 to 2016 and a Tesla director 2007 to 2021 (eight years as lead independent director). The 424B4 ownership table: 503,414,530 Class A shares, 7.3 percent before the offering, 6.7 percent after, combined voting power under 1 percent (A0042, A0043)"
+meta,Meta Platforms,public,META,1326801,true,basket;borrowers;capex,
+applied-digital,Applied Digital,public,APLD,1144879,true,basket;borrowers,Added 2026-11-21 from SEC Schedule 13D/A; CIK 1144879 taken from its own Schedule 13D/A 0001493152-26-053589 (data/companies.csv has none)
+chronoscale,ChronoScale Holdings Corp,public,,1549084,false,,"Outside counterparty node, 2026-11-21. Nasdaq-listed; Applied Digital reports beneficial ownership of 85.6% assuming full conversion of its $97.0 million convertible note (Schedule 13D/A No. 2, 0001493152-26-053589). Whether a majority-owned listed company is a counterparty or part of the Applied Digital group is flagged for maintainer review"
+lambda,"Lambda, Inc. (“Lambda”)",private,,,false,,"Outside counterparty node, 2026-11-21. Named as Anthropic’s 424B4 names it; a cloud provider of NVIDIA GPU compute to Anthropic"
+arm,Arm,public,ARM,1973239,true,considered,"Added 2026-11-23 from NVIDIA's 13F-HR information tables (issuer ARM HOLDINGS PLC); data/companies.csv row: Considered and left out, CPU IP"
+nebius,Nebius Group,public,NBIS,1513845,true,basket;borrowers,Added 2026-11-23 from NVIDIA's 13F-HR information tables (issuer NEBIUS GROUP N.V.); foreign private issuer per data/companies.csv
