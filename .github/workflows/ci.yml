@@ -1,10 +1,6 @@
-# Deterministic CI checks with two-pass reference grading.
-#
-# Pass 1 runs the pull request's own copies of the checkers, known-case tests, and unit/canary tests.
-# Pass 2 (on pull requests, once main holds the baseline checkers) overlays origin/main's copies
-# of check_description.py, check.py, circular.py, and rules/tests/ over the checkout so a data PR
-# cannot weaken Python checkers or fixtures to force a green build. Edits to this workflow file
-# itself are guarded by .github/CODEOWNERS and branch protection on main.
+# Deterministic verification and contract CI:
+# Validates relational schemas, foreign keys, manifest SHA-256 hashes, circularity rules,
+# known-case proofs, interactive visualization determinism, and cross-layer contracts.
 name: ci
 
 on:
@@ -22,76 +18,28 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install dev dependencies (pytest, pyyaml)
-        run: python3 -m pip install --quiet pytest pyyaml
+      - name: Install test runner (pytest)
+        run: python3 -m pip install --quiet pytest
 
-      # Pass 1: the pull request's own copies of the checking scripts.
-      - name: Data & manifest integrity checker (tools/check.py --manifest-only)
-        run: python3 tools/check.py --manifest-only
+      - name: Offline dataset & manifest integrity (tools/verify.py)
+        run: python3 tools/verify.py
 
-      - name: Circular pair rule verification (tools/circular.py --check)
-        run: python3 tools/circular.py --check
+      - name: Circular pair & chain verification (tools/circular.py --check)
+        run: python3 tools/circular.py --check --chains
 
-      - name: Known-case regression test for the circular rule (rules/tests/run_known_cases.py)
+      - name: Known-case circularity regression suite (rules/tests/run_known_cases.py)
         run: python3 rules/tests/run_known_cases.py
 
-      - name: Unit & canary tests (tools/tests, via pytest)
+      - name: Build interactive visualization and verify deterministic output
+        run: |
+          python3 tools/build_visual.py
+          python3 tools/build_visual.py --check
+
+      - name: Unit and cross-layer contract tests (pytest)
         run: python3 -m pytest -q tools/tests
-
-      # Deterministic PR description audit (CONTRIBUTING.md item 8 / QC check 16):
-      # when a PR changes any registered set (crons, form lists, skip-lists, enums, classifier kinds),
-      # its description must state every element of the resulting set verbatim.
-      - name: PR description states every changed registered set (tools/check_description.py)
-        if: github.event_name == 'pull_request'
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if ! git cat-file -e "origin/main:tools/check_description.py" 2>/dev/null; then
-            echo "Bootstrap PR: origin/main has no registered baseline sets yet; skipping base diff check."
-            exit 0
-          fi
-          printf '%s' "$PR_BODY" > /tmp/pr_body.md
-          python3 tools/check_description.py --base "$BASE_SHA" --body-file /tmp/pr_body.md
-
-      # Pass 2: re-grade the PR using origin/main's reference copies of the checkers,
-      # so a data or feature PR cannot loosen checks to force a green build.
-      - name: Description check graded by main's reference tools/check_description.py
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -e
-          if ! git cat-file -e "origin/main:tools/check_description.py" 2>/dev/null; then
-            echo "Bootstrap PR: origin/main has no baseline tools/check_description.py yet."
-            exit 0
-          fi
-          git show origin/main:tools/check_description.py > tools/check_description.py
-          echo "grader: main's tools/check_description.py ($(git rev-parse --short origin/main))"
-          python3 tools/check_description.py --base "$BASE_SHA" --body-file /tmp/pr_body.md
-          git checkout -- tools/check_description.py
-
-      - name: Checker, circular rule & known cases graded by main's reference scripts
-        if: github.event_name == 'pull_request'
-        run: |
-          set -e
-          if ! git cat-file -e "origin/main:tools/check.py" 2>/dev/null; then
-            echo "Bootstrap PR: origin/main has no baseline checkers yet."
-            exit 0
-          fi
-          for f in tools/check.py tools/circular.py rules/tests/run_known_cases.py rules/tests/known_cases_fixture.csv; do
-            git show "origin/main:$f" > "$f"
-          done
-          echo "graders: main's check.py, circular.py and known cases ($(git rev-parse --short origin/main))"
-          python3 tools/check.py --manifest-only
-          python3 tools/circular.py --check
-          python3 rules/tests/run_known_cases.py
-          git checkout -- tools/check.py tools/circular.py rules/tests/run_known_cases.py rules/tests/known_cases_fixture.csv

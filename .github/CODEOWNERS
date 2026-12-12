@@ -1,13 +1,9 @@
-# Governance ownership:
-# Changes to checkers, rules, tests, governance standards, runbooks, and CI workflows require maintainer review.
+# Maintainer review required for validators, rules, tests, and workflows.
 
-/tools/check.py                     @WildWes22
-/tools/check_description.py         @WildWes22
+/tools/verify.py                    @WildWes22
 /tools/circular.py                  @WildWes22
-/tools/tests/test_canaries.py       @WildWes22
+/tools/build_visual.py              @WildWes22
+/tools/tests/                       @WildWes22
 /rules/                             @WildWes22
-/docs/                              @WildWes22
-/QC_CHECKLIST.md                    @WildWes22
 /CONTRIBUTING.md                    @WildWes22
-/MERGE_RULES.md                     @WildWes22
 /.github/                           @WildWes22

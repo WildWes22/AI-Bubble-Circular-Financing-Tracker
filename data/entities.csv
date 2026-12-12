@@ -1,7 +1,7 @@
 entity_id,name,kind,ticker,cik,tracked,list_membership,notes
 broadcom,Broadcom,public,AVGO,1730168,true,basket,
 anthropic,Anthropic,private,ANT,2130357,true,basket;borrowers,
-north-star-spv,north-star-spv,spv,,,false,,Outside counterparty node
+north-star-spv,north-star-spv,spv,,,false,,Outside counterparty tracked as a transaction node.
 amazon,Amazon,public,AMZN,1018724,true,basket;borrowers;capex,
 alphabet,Alphabet,public,GOOGL,1652044,true,basket;borrowers;capex,
 amd,Advanced Micro Devices,public,AMD,,true,basket,
@@ -10,19 +10,34 @@ microsoft,Microsoft,public,MSFT,789019,true,basket;borrowers;capex,
 nvidia,Nvidia,public,NVDA,1045810,true,basket,
 tsmc,TSMC,public,TSM,,true,considered,
 coreweave,CoreWeave,public,CRWV,1769628,true,basket;borrowers;capex,
-unnamed-ai-clouds,unnamed-ai-clouds,private,,,false,,Outside counterparty node
+unnamed-ai-clouds,unnamed-ai-clouds,private,,,false,,Outside counterparty tracked as a transaction node.
 openai,OpenAI,private,,,true,borrowers,
-sb-energy,sb-energy,private,,,false,,Outside counterparty node
+sb-energy,sb-energy,private,,,false,,Outside counterparty tracked as a transaction node.
 nscale,Nscale,private,,2110365,true,borrowers,
-unnamed-ecosystem,unnamed-ecosystem,private,,,false,,Outside counterparty node
-unnamed-supplier,unnamed-supplier,private,,,false,,Outside counterparty node
+unnamed-ecosystem,unnamed-ecosystem,private,,,false,,Outside counterparty tracked as a transaction node.
+unnamed-supplier,unnamed-supplier,private,,,false,,Outside counterparty tracked as a transaction node.
 oracle,Oracle,public,ORCL,1341439,true,basket;borrowers;capex,
-unnamed-customers,unnamed-customers,private,,,false,,Outside counterparty node
+unnamed-customers,unnamed-customers,private,,,false,,Outside counterparty tracked as a transaction node.
 spacex,Space Exploration Technologies Corp. (SpaceX; xAI merged 2 Feb 2026),public,SPCX,1181412,true,basket;borrowers;capex,Added 2026-11-20 from data/companies.csv when its first ties were read from its own filings
-valor-equity-partners,"Valor Equity Partners (together with its affiliates, “Valor”; the Valor Entities)",private,,,false,,"Outside counterparty node, 2026-11-20. Named as the filings name it. data/companies.csv row valor-compute (""Valor Compute Infrastructure (xAI chips)"") describes the same leases; whether the two are one entity is flagged for maintainer review. Founder, CEO and CIO Antonio J. Gracias is a SpaceX director (since October 2010); the 424B4 biography also lists him as a Neuralink director since May 2026, a Boring Company director since May 2026, a SolarCity director 2012 to 2016 and a Tesla director 2007 to 2021 (eight years as lead independent director). The 424B4 ownership table: 503,414,530 Class A shares, 7.3 percent before the offering, 6.7 percent after, combined voting power under 1 percent (A0042, A0043)"
+valor-equity-partners,"Valor Equity Partners (together with its affiliates, “Valor”; the Valor Entities)",private,,,false,,"Outside counterparty tracked as a transaction node, 2026-11-20. Named as the filings name it. data/companies.csv row valor-compute (""Valor Compute Infrastructure (xAI chips)"") describes the same leases. Founder, CEO and CIO Antonio J. Gracias is a SpaceX director (since October 2010); the 424B4 biography also lists him as a Neuralink director since May 2026, a Boring Company director since May 2026, a SolarCity director 2012 to 2016 and a Tesla director 2007 to 2021 (eight years as lead independent director). The 424B4 ownership table: 503,414,530 Class A shares, 7.3 percent before the offering, 6.7 percent after, combined voting power under 1 percent (A0042, A0043)."
 meta,Meta Platforms,public,META,1326801,true,basket;borrowers;capex,
-applied-digital,Applied Digital,public,APLD,1144879,true,basket;borrowers,Added 2026-11-21 from SEC Schedule 13D/A; CIK 1144879 taken from its own Schedule 13D/A 0001493152-26-053589 (data/companies.csv has none)
-chronoscale,ChronoScale Holdings Corp,public,,1549084,false,,"Outside counterparty node, 2026-11-21. Nasdaq-listed; Applied Digital reports beneficial ownership of 85.6% assuming full conversion of its $97.0 million convertible note (Schedule 13D/A No. 2, 0001493152-26-053589). Whether a majority-owned listed company is a counterparty or part of the Applied Digital group is flagged for maintainer review"
-lambda,"Lambda, Inc. (“Lambda”)",private,,,false,,"Outside counterparty node, 2026-11-21. Named as Anthropic’s 424B4 names it; a cloud provider of NVIDIA GPU compute to Anthropic"
-arm,Arm,public,ARM,1973239,true,considered,"Added 2026-11-23 from NVIDIA's 13F-HR information tables (issuer ARM HOLDINGS PLC); data/companies.csv row: Considered and left out, CPU IP"
-nebius,Nebius Group,public,NBIS,1513845,true,basket;borrowers,Added 2026-11-23 from NVIDIA's 13F-HR information tables (issuer NEBIUS GROUP N.V.); foreign private issuer per data/companies.csv
+applied-digital,Applied Digital,public,APLD,1144879,true,basket;borrowers,Added 2026-11-21; CIK 1144879 taken from its own Schedule 13D/A 0001493152-26-053589 (data/companies.csv has none).
+chronoscale,ChronoScale Holdings Corp,public,,1549084,false,,"Outside counterparty tracked as a transaction node, 2026-11-21. Nasdaq-listed; Applied Digital reports beneficial ownership of 85.6% assuming full conversion of its $97.0 million convertible note (Schedule 13D/A No. 2, 0001493152-26-053589)."
+lambda,"Lambda, Inc. (“Lambda”)",private,,,false,,"Outside counterparty tracked as a transaction node, 2026-11-21. Named as Anthropic’s 424B4 names it; a cloud provider of NVIDIA GPU compute to Anthropic."
+arm,Arm,public,ARM,1973239,true,considered,"Added 2026-11-23 from NVIDIA's 13F-HR information tables (issuer ARM HOLDINGS PLC); data/companies.csv row: Considered and left out, CPU IP."
+nebius,Nebius Group,public,NBIS,1513845,true,basket;borrowers,Added 2026-11-23 from NVIDIA's 13F-HR information tables (issuer NEBIUS GROUP N.V.); foreign private issuer per data/companies.csv.
+marvell,Marvell Technology,public,MRVL,1835632,true,basket,Added 2026-11-30 from AMD's 13F-HR information table (issuer MARVELL TECHNOLOGY INC); CIK from data/companies.csv.
+cerebras,Cerebras Systems,public,CBRS,2021728,true,basket,Added 2026-11-30 from AMD's 13F-HR information table (issuer CEREBRAS SYSTEMS INC); CIK from data/companies.csv.
+terawulf,TeraWulf,public,WULF,1083301,false,borrowers;considered,Added 2026-12-01 from TeraWulf 8-K (0001628280-26-069810 — Justified Google Backstop); CIK from data/companies.csv.
+cipher,Cipher Digital,public,CIFR,1819989,false,considered,Added 2026-12-01 from Cipher Q3 2026 10-Q (0001819989-26-000050 — Google Warrants); formerly Cipher Mining Inc.; CIK from data/companies.csv.
+firmus,Firmus,private,,,false,,Added 2026-12-02 from Australian Financial Review report; Australian AI infrastructure group.
+hyperion-spv,Hyperion (Louisiana Venture / Beignet Investor LLC),spv,,,true,borrowers,"Added 2026-12-02 from Meta Q2/Q3 2026 10-Q Note 5 (Louisiana Venture, entered Oct 2025; matches data/companies.csv hyperion-spv and data/vehicles.csv X0006 Beignet Investor LLC)."
+el-paso-venture,El Paso Venture (Meta Texas Venture),spv,,,true,borrowers,"Added 2026-12-02 from Meta Q3 2026 10-Q Note 5 (Texas Venture, entered Jul 2026; matches data/companies.csv el-paso-venture)."
+softbank,SoftBank Group,public,,1065521,true,borrowers,"Tracked in data/companies.csv (CIK 1065521, Stargate sponsor; Tokyo-listed; files Form 13F-HR as holder)"
+crux-ai,Crux AI,spv,,,false,,"Outside counterparty; US-based compute-as-a-service joint venture between Alphabet and Blackstone (unconsolidated equity-method VIE, formally announced Q3 2026, Alphabet Q3 2026 10-Q Notes 2 and 3)."
+iren,IREN,public,IREN,1878848,true,basket;borrowers,"Tracked in data/companies.csv (IREN Ltd, CIK 1878848, Neoclouds)."
+fluidstack,Fluidstack USA I Inc. (Fluidstack),private,,,false,,"Added 2026-12-04 as an outside counterparty from TeraWulf Q3 2026 10-Q (0001628280-26-071671), which names Fluidstack USA I Inc. as tenant under the Fluidstack HPC Leases backstopped by Google (T0102). Not on data/companies.csv; no filings collected."
+fs-cs-1,FS CS 1 LLC (Abernathy Joint Venture),spv,,,false,,"Added 2026-12-05 as an outside counterparty, intermediary of T0107. TeraWulf Q3 2026 10-Q (0001628280-26-071671) names it ""FS CS 1 LLC (the “Abernathy Joint Venture”), which was established to develop, lease and operate the Abernathy HPC Campus"" (MD&A); Note 1 of the same filing writes ""FS CS I LLC"". TeraWulf sold its 50.1% interest effective 5 Jul 2026 to Fluidstack CS I Inc. and other purchasers. Not on data/companies.csv; no filings collected."
+fluidstack-usa-ii,Fluidstack USA II Inc.,private,,,false,,"Outside counterparty from Cipher Digital Q3 2026 10-Q (0001819989-26-000050), which names Fluidstack USA II Inc. (“Fluidstack”) as tenant under the 300 MW Barber Lake HPC lease backstopped by Google LLC (T0109). Kept separate from other Fluidstack entities pending a filing stating affiliate roll-up."
+sk-hynix,SK Hynix,public,SKHY,2120882,true,considered,"Added 2026-12-06 from SK hynix Inc. Schedule 13D (0001193125-26-444399, T0110); CIK 2120882 and list_membership=considered from data/companies.csv."
+penguin-solutions,"Penguin Solutions, Inc.",public,,1616533,false,,"Outside counterparty added 2026-12-06 from SK hynix Inc. Schedule 13D (0001193125-26-444399, T0110); issuer of 200,000 Convertible Preferred Shares (6,096,103 underlying common shares, 9.1%) acquired by SK hynix via SHIFTIX1 LLC / HYAICO Corporation."

@@ -1,5 +1,5 @@
 # Keep GitHub language statistics focused on the Python codebase rather than
-# archived SEC XML/HTML fixtures or generated visualization assets.
+# archived SEC XML fixtures or generated visualization assets.
 raw/** linguist-vendored
 visual/** linguist-generated
 *.html linguist-vendored

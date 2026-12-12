@@ -28,25 +28,28 @@ LAYERS = [
     {"id": "equity", "label": "Equity", "codes": ["T1", "T1r"], "color": "#10b981"},
     {"id": "debt", "label": "Debt & Notes", "codes": ["T2", "T7"], "color": "#38bdf8"},
     {"id": "guarantees", "label": "Guarantees & Backstops", "codes": ["T3"], "color": "#f59e0b"},
-    {"id": "purchases", "label": "Capacity & Purchases", "codes": ["T4", "P1", "P2"], "color": "#a855f7"},
+    {"id": "purchases", "label": "Capacity & Purchases", "codes": ["T4", "P1", "P2", "P3"], "color": "#a855f7"},
     {"id": "warrants", "label": "Warrants", "codes": ["T5"], "color": "#ec4899"},
     {"id": "prepayments", "label": "Prepayments", "codes": ["T6"], "color": "#14b8a6"},
     {"id": "sale_leaseback", "label": "Sale-Leaseback", "codes": ["T8"], "color": "#fb7185"},
 ]
 
 FLOW_LABELS = {
-    "T1": "T1 — Direct equity investment",
-    "T1r": "T1r — Indirect / secondary equity",
-    "T2": "T2 — Debt, credit facility, or convertible notes",
-    "T3": "T3 — Guarantee, credit support, or backstop",
-    "T4": "T4 — Dedicated capacity / colocation commitment",
-    "T5": "T5 — Warrants or equity-linked options",
-    "T6": "T6 — Prepayment or advance deposit",
-    "T7": "T7 — Vendor financing or deferred payment",
-    "T8": "T8 — Sale-leaseback or equipment lease financing",
-    "P1": "P1 — Direct hardware / chip purchase",
-    "P2": "P2 — Cloud / compute capacity purchase",
+    "T1": "T1 — Equity stake",
+    "T1r": "T1r — Reverse equity",
+    "T2": "T2 — Loan or note purchase",
+    "T3": "T3 — Guarantee or backstop",
+    "T4": "T4 — Capacity buyback",
+    "T5": "T5 — Warrants",
+    "T6": "T6 — Prepayment",
+    "T7": "T7 — Chip-backed lending",
+    "T8": "T8 — Sale-leaseback",
+    "P1": "P1 — Hardware purchase or lease",
+    "P2": "P2 — Cloud or compute capacity purchase",
+    "P3": "P3 — Hosting or colocation lease",
 }
+
+CIRCULAR_TIERS = ("strict", "broad", "unverified")
 
 LAYER_BY_FLOW = {code: layer["id"] for layer in LAYERS for code in layer["codes"]}
 
@@ -183,7 +186,7 @@ def build_payload(root, commit=""):
 
     # Compute circular pair metadata directly from circular_pair_id column (verified by tools/circular.py).
     pair_map = {}
-    node_circular = collections.defaultdict(lambda: {"strict": set(), "broad": set()})
+    node_circular = collections.defaultdict(lambda: {"strict": set(), "broad": set(), "unverified": set()})
     tie_degree = collections.Counter()
     out_degree = collections.Counter()
     in_degree = collections.Counter()
@@ -208,6 +211,8 @@ def build_payload(root, commit=""):
                 cp_tier = "strict"
             elif cpid.endswith(":broad"):
                 cp_tier = "broad"
+            elif cpid.endswith(":unverified"):
+                cp_tier = "unverified"
             if cpid not in pair_map:
                 pair_map[cpid] = {
                     "id": cpid,
@@ -246,17 +251,17 @@ def build_payload(root, commit=""):
             "funds_class": r["funds_class"],
             "circular_pair_id": cpid,
             "circular_tier": cp_tier,
-            "anthropic_coi": r["anthropic_coi"] == "true",
             "notes": r["notes"],
             "amounts": tie_amts,
             "evidence": tie_evs,
             "events": events_by_tie[tid],
         })
 
-    # Order circular pairs strict-first (rules/circular.md), then alphabetically.
+    # Order circular pairs strict-first (rules/circular.md), then broad, then unverified, then alphabetically.
+    tier_order = {"strict": 0, "broad": 1, "unverified": 2}
     circular_pairs = sorted(
         pair_map.values(),
-        key=lambda p: (0 if p["tier"] == "strict" else 1, p["id"]),
+        key=lambda p: (tier_order.get(p["tier"], 3), p["id"]),
     )
 
     nodes = []
@@ -267,6 +272,8 @@ def build_payload(root, commit=""):
         comp = company_by_id.get(eid, {})
         strict_pairs = sorted(node_circular[eid]["strict"])
         broad_pairs = sorted(node_circular[eid]["broad"])
+        unverified_pairs = sorted(node_circular[eid]["unverified"])
+        ring = "strict" if strict_pairs else ("broad" if broad_pairs else ("unverified" if unverified_pairs else ""))
         nodes.append({
             "id": eid,
             "name": e["name"],
@@ -282,7 +289,8 @@ def build_payload(root, commit=""):
             "in_count": in_degree[eid],
             "strict_pairs": strict_pairs,
             "broad_pairs": broad_pairs,
-            "circular_ring": "strict" if strict_pairs else ("broad" if broad_pairs else ""),
+            "unverified_pairs": unverified_pairs,
+            "circular_ring": ring,
         })
 
     # Attach display names to circular pairs for quick-focus chips.
@@ -295,6 +303,7 @@ def build_payload(root, commit=""):
     unverified_ties = len(edges) - verified_ties
     strict_count = sum(1 for p in circular_pairs if p["tier"] == "strict")
     broad_count = sum(1 for p in circular_pairs if p["tier"] == "broad")
+    unverified_pair_count = sum(1 for p in circular_pairs if p["tier"] == "unverified")
 
     return {
         "meta": {
@@ -310,6 +319,7 @@ def build_payload(root, commit=""):
             "event_count": len(events_rows),
             "strict_pair_count": strict_count,
             "broad_pair_count": broad_count,
+            "unverified_pair_count": unverified_pair_count,
             "dates": dates,
         },
         "layers": LAYERS,
@@ -341,7 +351,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     --broad: #f59e0b;
     --ok: #10b981;
     --warn: #f59e0b;
-    --coi: #c084fc;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -478,6 +487,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .pair-dot { width: 7px; height: 7px; border-radius: 50%; }
   .pair-dot.strict { background: var(--strict); }
   .pair-dot.broad { background: var(--broad); }
+  .pair-dot.unverified { background: #94a3b8; }
 
   .tooltip {
     position: absolute; pointer-events: none; z-index: 30;
@@ -504,9 +514,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   .badge.strict { background: rgba(244,63,94,0.16); color: #fda4af; border-color: rgba(244,63,94,0.45); }
   .badge.broad { background: rgba(245,158,11,0.16); color: #fcd34d; border-color: rgba(245,158,11,0.45); }
+  .badge.unverified { background: rgba(148,163,184,0.16); color: #cbd5e1; border-color: rgba(148,163,184,0.45); }
   .badge.ok { background: rgba(16,185,129,0.15); color: #6ee7b7; border-color: rgba(16,185,129,0.4); }
   .badge.warn { background: rgba(245,158,11,0.14); color: #fde68a; border-color: rgba(245,158,11,0.35); }
-  .badge.coi { background: rgba(192,132,252,0.16); color: #e9d5ff; border-color: rgba(192,132,252,0.45); }
   .badge.kind { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.35); text-transform: none; font-family: ui-monospace, monospace; }
 
   .kv { display: grid; grid-template-columns: 108px 1fr; gap: 4px 8px; font-size: 12px; margin: 6px 0; }
@@ -1035,10 +1045,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const amtLine = curAmts.length
             ? `<div class="tt-amt"><strong>${escapeHtml(curAmts[0].kind)}</strong>: ${escapeHtml(curAmts[0].value_text.slice(0, 110))}${curAmts[0].value_text.length > 110 ? "…" : ""}</div>`
             : "";
-          const coiTag = e.anthropic_coi ? " · <span style='color:#e9d5ff'>Anthropic COI</span>" : "";
           showTooltip(evt, `
             <div class="tt-title">${escapeHtml(e.tie_id)}: ${escapeHtml(NODE_BY_ID[e.giver_id].name)} → ${escapeHtml(NODE_BY_ID[e.receiver_id].name)}</div>
-            <div class="tt-meta">${escapeHtml(e.flow_label)} · <strong>${escapeHtml(e.status)}</strong>${e.circular_tier ? ` · ${escapeHtml(e.circular_tier.toUpperCase())}` : ""}${coiTag}</div>
+            <div class="tt-meta">${escapeHtml(e.flow_label)} · <strong>${escapeHtml(e.status)}</strong>${e.circular_tier ? ` · ${escapeHtml(e.circular_tier.toUpperCase())}` : ""}</div>
             ${amtLine}
           `);
         });
@@ -1066,14 +1075,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         style: `cursor:pointer; opacity:${dimmed ? 0.22 : 1};`
       });
 
-      // Outer circular-pair ring (solid for strict, dotted for broad).
+      // Outer circular-pair ring (solid for strict, dotted for broad, muted dashed for unverified).
       if (n.circular_ring) {
+        const ringColor = n.circular_ring === "strict" ? "#f43f5e" : (n.circular_ring === "broad" ? "#f59e0b" : "#94a3b8");
         const ringAttrs = {
           cx: 0, cy: 0, r: r + 5.5, fill: "none",
-          stroke: n.circular_ring === "strict" ? "#f43f5e" : "#f59e0b",
+          stroke: ringColor,
           "stroke-width": isSelected ? 3 : 2.2
         };
         if (n.circular_ring === "broad") ringAttrs["stroke-dasharray"] = "3.5,3";
+        else if (n.circular_ring === "unverified") ringAttrs["stroke-dasharray"] = "2,3";
         g.appendChild(el("circle", ringAttrs));
       }
 
@@ -1249,7 +1260,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <span class="badge">${escapeHtml(e.status)}</span>
           <span class="badge ${e.verified ? "ok" : "warn"}">${e.verified ? "verified" : "unverified"}</span>
           ${e.circular_tier ? `<span class="badge ${e.circular_tier}">${escapeHtml(e.circular_pair_id)}</span>` : ""}
-          ${e.anthropic_coi ? `<span class="badge coi">Anthropic COI</span>` : ""}
         </div>
         <div class="kv">
           <span class="k">Flow type</span><span class="v">${escapeHtml(e.flow_label)}</span>
