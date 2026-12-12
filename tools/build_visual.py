@@ -12,6 +12,8 @@ Usage:
 
 Standard library only. Never modifies data/ or raw/.
 """
+from __future__ import annotations
+
 import argparse
 import collections
 import csv
@@ -49,6 +51,192 @@ FLOW_LABELS = {
     "P2": "P2 — Cloud or compute capacity purchase",
     "P3": "P3 — Hosting or colocation lease",
 }
+
+FLOW_ACTIONS = {
+    "T1": "{giver} invests equity in {receiver}",
+    "T1r": "{giver} issues stock to {receiver} (reverse equity)",
+    "T2": "{giver} lends or provides notes to {receiver}",
+    "T3": "{giver} guarantees or backstops {receiver}",
+    "T4": "{giver} commits to buy back capacity from {receiver}",
+    "T5": "{giver} grants warrants to {receiver}",
+    "T6": "{giver} prepays {receiver}",
+    "T7": "{giver} provides chip-backed lending to {receiver}",
+    "T8": "{giver} enters sale-leaseback with {receiver}",
+    "P1": "{giver} buys or leases hardware from {receiver}",
+    "P2": "{giver} buys cloud or compute capacity from {receiver}",
+    "P3": "{giver} leases hosting or colocation from {receiver}",
+}
+
+FLOW_ACTIONS_PLURAL = {
+    "T1": "{giver} invest equity in {receiver}",
+    "T1r": "{giver} issue stock to {receiver} (reverse equity)",
+    "T2": "{giver} lend or provide notes to {receiver}",
+    "T3": "{giver} guarantee or backstop {receiver}",
+    "T4": "{giver} commit to buy back capacity from {receiver}",
+    "T5": "{giver} grant warrants to {receiver}",
+    "T6": "{giver} prepay {receiver}",
+    "T7": "{giver} provide chip-backed lending to {receiver}",
+    "T8": "{giver} enter sale-leaseback with {receiver}",
+    "P1": "{giver} buy or lease hardware from {receiver}",
+    "P2": "{giver} buy cloud or compute capacity from {receiver}",
+    "P3": "{giver} lease hosting or colocation from {receiver}",
+}
+
+_PLURAL_ENTITY_IDS = {"unnamed-ai-clouds", "unnamed-customers"}
+_UNEXECUTED_PREFIX = {
+    "talks": "Reported talks: ",
+    "mou": "Non-binding MoU: ",
+    "announced": "Announced: ",
+}
+
+KIND_LABELS = {
+    "cap": "Maximum / cap",
+    "facility_available": "Credit facility",
+    "committed": "Committed amount",
+    "drawn_outstanding": "Drawn / outstanding",
+    "contract_value": "Contract value",
+    "target_mou": "Target (non-binding MoU)",
+    "placement_at_assumed_price": "Placement (assumed price)",
+    "cost": "Stated cost",
+    "mark": "Market mark",
+    "notional_at_strike": "Notional at strike",
+    "intrinsic": "Intrinsic value",
+    "filer_fair_value": "Filer fair value",
+    "escrow": "Escrow / collateral",
+    "other": "Disclosed figure",
+}
+
+STATUS_LABELS = {
+    "closed": "Closed",
+    "signed": "Signed",
+    "committed": "Committed",
+    "drawn": "Drawn",
+    "announced": "Announced",
+    "mou": "MoU (non-binding)",
+    "talks": "Reported talks",
+    "ended": "Ended",
+    "paused_reported": "Pause reported",
+    "superseded": "Superseded",
+    "contradicted": "Contradicted",
+    "unsupported": "Unsupported",
+    "unreconciled": "Unreconciled",
+}
+
+_MONETARY_SYMBOLS = {
+    "USD": ("$", ""),
+    "USD_per_month": ("$", " / mo"),
+    "USD_per_year": ("$", " / yr"),
+    "GBP": ("£", ""),
+    "EUR": ("€", ""),
+}
+
+
+def _compact_num(val: float) -> str:
+    av = abs(val)
+    if av >= 1e9:
+        s = f"{val / 1e9:.2f}".rstrip("0").rstrip(".")
+        return f"{s}B"
+    if av >= 1e6:
+        s = f"{val / 1e6:.2f}".rstrip("0").rstrip(".")
+        return f"{s}M"
+    if av >= 1e3:
+        s = f"{val / 1e3:.1f}".rstrip("0").rstrip(".")
+        return f"{s}K"
+    return f"{val:g}"
+
+
+def format_amount_headline(
+    value_str: str,
+    unit: str,
+    currency: str = "",
+    shares_str: str = "",
+    strike_str: str = "",
+) -> str:
+    """Format numeric value + unit (or warrant shares + strike) into a compact headline."""
+    raw = (value_str or "").strip()
+    u = (unit or "").strip()
+    if raw:
+        try:
+            val = float(raw)
+        except ValueError:
+            val = None
+        if val is not None:
+            if u in _MONETARY_SYMBOLS:
+                sym, suffix = _MONETARY_SYMBOLS[u]
+                return f"{sym}{_compact_num(val)}{suffix}"
+            if u == "GPUs":
+                return f"{int(round(val)):,} GPUs"
+            if u in ("GW", "MW"):
+                return f"{val:g} {u}"
+            if u == "shares":
+                if abs(val) >= 1e6:
+                    return f"{_compact_num(val)} shares"
+                return f"{int(round(val)):,} shares"
+            if u == "percent":
+                return f"{val:g}%"
+            if currency:
+                return f"{currency} {_compact_num(val)}"
+            return _compact_num(val)
+    sh = (shares_str or "").strip()
+    if u == "shares" and sh:
+        try:
+            sh_val = float(sh)
+        except ValueError:
+            sh_val = None
+        if sh_val is not None:
+            sh_txt = f"{_compact_num(sh_val)} shares" if abs(sh_val) >= 1e6 else f"{int(round(sh_val)):,} shares"
+            st = (strike_str or "").strip()
+            if st:
+                try:
+                    st_val = float(st)
+                    st_fmt = f"${st_val:,.2f}".rstrip("0").rstrip(".") if st_val >= 1 else f"${st_val:g}"
+                    return f"{sh_txt} @ {st_fmt}"
+                except ValueError:
+                    pass
+            return sh_txt
+    return ""
+
+
+_MULTI_PARTY_AGG_RE = re.compile(
+    r"\bnot\s+\w+\s+alone\b|\bcornerstone investors aggregate\b",
+    re.IGNORECASE,
+)
+_PRIMARY_KINDS = {
+    "committed", "contract_value", "cap", "facility_available",
+    "cost", "drawn_outstanding", "filer_fair_value", "target_mou",
+    "placement_at_assumed_price",
+}
+
+
+def pick_headline_amount(flow_type: str, amounts: list) -> dict | None:
+    """Pick the most representative current amount row for tooltips and summary cards."""
+    cur = [a for a in amounts if a.get("status") == "current"]
+    if not cur:
+        return None
+
+    def score(a):
+        kind = a.get("kind", "")
+        unit = a.get("unit", "")
+        not_escrow = 0 if kind == "escrow" else 1
+        meta_txt = f"{a.get('label', '')} {a.get('cap_basis', '')}"
+        not_multi_agg = 0 if _MULTI_PARTY_AGG_RE.search(meta_txt) else 1
+        if kind in _PRIMARY_KINDS:
+            kind_rank = 3
+        elif flow_type == "T5" and unit == "shares":
+            kind_rank = 2
+        elif kind == "escrow":
+            kind_rank = 0
+        else:
+            kind_rank = 1
+        is_money_or_warrant = 1 if (unit in _MONETARY_SYMBOLS or (flow_type == "T5" and unit == "shares")) else 0
+        has_val = 1 if a.get("formatted_value") else 0
+        try:
+            num_val = float(a.get("value") or 0) if unit in _MONETARY_SYMBOLS else 0.0
+        except ValueError:
+            num_val = 0.0
+        return (not_escrow, not_multi_agg, kind_rank, is_money_or_warrant, has_val, num_val)
+
+    return max(cur, key=score)
 
 CIRCULAR_TIERS = ("strict", "broad", "unverified")
 
@@ -179,12 +367,24 @@ def build_payload(root, commit=""):
 
     amts_by_tie = collections.defaultdict(list)
     for a in amts_rows:
+        unit = a.get("unit", "")
+        value = a.get("value", "")
+        shares = a.get("shares", "")
+        strike = a.get("strike", "")
+        kind = a["kind"]
         amts_by_tie[a["tie_id"]].append({
             "amount_id": a["amount_id"],
             "label": a["label"],
             "currency": a["currency"],
+            "unit": unit,
+            "value": value,
+            "shares": shares,
+            "strike": strike,
+            "cap_basis": a.get("cap_basis", ""),
+            "formatted_value": format_amount_headline(value, unit, a["currency"], shares, strike),
             "value_text": a["value_text"],
-            "kind": a["kind"],
+            "kind": kind,
+            "kind_label": KIND_LABELS.get(kind, kind.replace("_", " ")),
             "as_of": a["as_of"],
             "status": a["status"],
             "superseded_by": a["superseded_by"],
@@ -232,6 +432,11 @@ def build_payload(root, commit=""):
             "note": ev["note"],
         })
 
+    entity_display_names = {
+        e["entity_id"]: format_display_name(e["entity_id"], e["name"])
+        for e in entities_rows
+    }
+
     # Compute circular pair metadata directly from circular_pair_id column (verified by tools/circular.py).
     pair_map = {}
     node_circular = collections.defaultdict(lambda: {"strict": set(), "broad": set(), "unverified": set()})
@@ -276,17 +481,27 @@ def build_payload(root, commit=""):
         tie_amts = amts_by_tie[tid]
         tie_evs = evs_by_tie[tid]
         eff_date = effective_date(r, tie_amts, tie_evs)
+        g_disp = entity_display_names.get(giver, giver)
+        r_disp = entity_display_names.get(receiver, receiver)
+        ft = r["flow_type"]
+        action_map = FLOW_ACTIONS_PLURAL if giver in _PLURAL_ENTITY_IDS else FLOW_ACTIONS
+        action_tmpl = action_map.get(ft, "{giver} → {receiver}")
+        prefix = _UNEXECUTED_PREFIX.get(r["status"], "")
+        plain_summary = prefix + action_tmpl.format(giver=g_disp, receiver=r_disp)
+        headline_amt = pick_headline_amount(ft, tie_amts)
 
         edges.append({
             "tie_id": tid,
             "giver_id": giver,
             "receiver_id": receiver,
             "intermediary_ids": intermediaries,
-            "flow_type": r["flow_type"],
-            "flow_label": FLOW_LABELS.get(r["flow_type"], r["flow_type"]),
-            "layer": LAYER_BY_FLOW.get(r["flow_type"], "equity"),
+            "flow_type": ft,
+            "flow_label": FLOW_LABELS.get(ft, ft),
+            "plain_summary": plain_summary,
+            "layer": LAYER_BY_FLOW.get(ft, "equity"),
             "bought": r["bought"],
             "status": r["status"],
+            "status_label": STATUS_LABELS.get(r["status"], r["status"]),
             "deal_verb": r["deal_verb"],
             "press_verb": r["press_verb"],
             "signed_date": r["signed_date"],
@@ -300,6 +515,7 @@ def build_payload(root, commit=""):
             "circular_pair_id": cpid,
             "circular_tier": cp_tier,
             "notes": r["notes"],
+            "headline_amount": headline_amt,
             "amounts": tie_amts,
             "evidence": tie_evs,
             "events": events_by_tie[tid],
@@ -313,11 +529,9 @@ def build_payload(root, commit=""):
     )
 
     nodes = []
-    entity_display_names = {}
     for e in entities_rows:
         eid = e["entity_id"]
-        dname = format_display_name(eid, e["name"])
-        entity_display_names[eid] = dname
+        dname = entity_display_names[eid]
         comp = company_by_id.get(eid, {})
         strict_pairs = sorted(node_circular[eid]["strict"])
         broad_pairs = sorted(node_circular[eid]["broad"])
@@ -541,14 +755,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   .tooltip {
     position: absolute; pointer-events: none; z-index: 30;
-    max-width: 320px; padding: 9px 11px; border-radius: 8px;
-    background: rgba(9, 15, 29, 0.96); border: 1px solid var(--border-strong);
+    max-width: 340px; padding: 10px 12px; border-radius: 8px;
+    background: rgba(9, 15, 29, 0.97); border: 1px solid var(--border-strong);
     box-shadow: 0 10px 28px rgba(0,0,0,0.55);
     font-size: 12px; display: none;
   }
-  .tooltip .tt-title { font-weight: 700; color: #f8fafc; margin-bottom: 3px; }
+  .tooltip .tt-title { font-weight: 700; color: #f8fafc; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tooltip .tt-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; display: inline-block; }
+  .tooltip .tt-summary { font-size: 12px; color: #e2e8f0; margin-bottom: 3px; }
   .tooltip .tt-meta { font-size: 11px; color: var(--muted); }
-  .tooltip .tt-amt { margin-top: 5px; font-size: 11px; color: #cbd5e1; }
+  .tooltip .tt-amt { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.18); font-size: 11.5px; color: #cbd5e1; }
+  .tooltip .tt-val { font-size: 14px; font-weight: 700; color: #f8fafc; }
+  .tooltip .tt-cta { margin-top: 6px; font-size: 10.5px; color: var(--dim); }
 
   .card {
     background: var(--card); border: 1px solid var(--border);
@@ -1094,13 +1312,30 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const hit = el("path", { d, class: "edge-hit" });
         hit.addEventListener("mousemove", evt => {
           const curAmts = e.amounts.filter(a => a.status === "current");
-          const amtLine = curAmts.length
-            ? `<div class="tt-amt"><strong>${escapeHtml(curAmts[0].kind)}</strong>: ${escapeHtml(curAmts[0].value_text.slice(0, 110))}${curAmts[0].value_text.length > 110 ? "…" : ""}</div>`
-            : "";
+          const h = e.headline_amount;
+          let amtLine = "";
+          if (h) {
+            const extra = curAmts.length > 1 ? ` <span style="color:var(--muted);">+${curAmts.length - 1} more</span>` : "";
+            const asOf = h.as_of && h.as_of !== "unknown" ? ` · as of ${escapeHtml(h.as_of)}` : "";
+            const cleanLbl = h.label.length > 78 ? h.label.slice(0, 77) + "…" : h.label;
+            if (h.formatted_value) {
+              amtLine = `<div class="tt-amt"><span class="tt-val">${escapeHtml(h.formatted_value)}</span> <span style="color:#7dd3fc;">${escapeHtml(h.kind_label)}</span>${extra}<div class="tt-meta" style="margin-top:2px;">${escapeHtml(cleanLbl)}${asOf}</div></div>`;
+            } else {
+              amtLine = `<div class="tt-amt"><strong style="color:#7dd3fc;">${escapeHtml(h.kind_label)}</strong>${extra}<div class="tt-meta" style="margin-top:2px;">${escapeHtml(cleanLbl)}${asOf}</div></div>`;
+            }
+          }
+          const circTag = e.circular_tier ? ` · <strong style="color:${e.circular_tier === "strict" ? "#fda4af" : "#fcd34d"}">${escapeHtml(e.circular_tier.toUpperCase())} circular</strong>` : "";
+          const ctaText = (e.source_class === "filing" || e.source_class === "filing-derived")
+            ? "Click line for verbatim filing quote &amp; original source link"
+            : (e.source_class === "press"
+              ? "Click line for verbatim press quote &amp; source link"
+              : "Click line for verbatim release quote &amp; source link");
           showTooltip(evt, `
-            <div class="tt-title">${escapeHtml(e.tie_id)}: ${escapeHtml(NODE_BY_ID[e.giver_id].display_name)} → ${escapeHtml(NODE_BY_ID[e.receiver_id].display_name)}</div>
-            <div class="tt-meta">${escapeHtml(e.flow_label)} · <strong>${escapeHtml(e.status)}</strong>${e.circular_tier ? ` · ${escapeHtml(e.circular_tier.toUpperCase())}` : ""}</div>
+            <div class="tt-title"><span class="tt-dot" style="background:${color}"></span><span>${escapeHtml(NODE_BY_ID[e.giver_id].display_name)} → ${escapeHtml(NODE_BY_ID[e.receiver_id].display_name)}</span><span class="mono" style="color:var(--dim); font-weight:500; font-size:10.5px;">${escapeHtml(e.tie_id)}</span></div>
+            <div class="tt-summary">${escapeHtml(e.plain_summary)}</div>
+            <div class="tt-meta">${escapeHtml(e.status_label)} · ${e.verified ? "Verified" : "Unverified"}${circTag}</div>
             ${amtLine}
+            <div class="tt-cta">${ctaText}</div>
           `);
         });
         hit.addEventListener("mouseleave", hideTooltip);
@@ -1241,13 +1476,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const amountHtml = curAmounts.map(a => `
         <div class="card">
           <div class="badges" style="margin-top:0">
-            <span class="badge kind">${escapeHtml(a.kind)}</span>
+            <span class="badge kind">${escapeHtml(a.kind_label)}</span>
             <span class="badge">${escapeHtml(a.amount_id)}</span>
-            ${a.as_of ? `<span class="badge">as of ${escapeHtml(a.as_of)}</span>` : ""}
+            ${a.as_of && a.as_of !== "unknown" ? `<span class="badge">as of ${escapeHtml(a.as_of)}</span>` : ""}
           </div>
-          <div style="font-weight:600; color:#f8fafc; margin-bottom:3px;">${escapeHtml(a.label)}</div>
-          <div style="color:#cbd5e1;">${escapeHtml(a.value_text)}</div>
-          ${a.notes ? `<div style="margin-top:4px; font-size:11px; color:var(--muted);">${escapeHtml(a.notes)}</div>` : ""}
+          ${a.formatted_value ? `<div style="font-size:15px; font-weight:700; color:#f8fafc; margin-bottom:2px;">${escapeHtml(a.formatted_value)}</div>` : ""}
+          <div style="font-weight:600; color:#e2e8f0; margin-bottom:3px; font-size:12px;">${escapeHtml(a.label)}</div>
+          <div class="quote" style="margin-top:4px;">“${escapeHtml(a.value_text)}”</div>
+          ${a.notes ? `<div style="margin-top:5px; font-size:11px; color:var(--muted);">${escapeHtml(a.notes)}</div>` : ""}
         </div>
       `).join("") || `<div class="card" style="color:var(--muted);">No current amount rows.</div>`;
 
@@ -1258,10 +1494,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             ${oldAmounts.map(a => `
               <div class="card" style="opacity:0.8;">
                 <div class="badges" style="margin-top:0">
-                  <span class="badge kind">${escapeHtml(a.kind)}</span>
+                  <span class="badge kind">${escapeHtml(a.kind_label)}</span>
                   <span class="badge">${escapeHtml(a.amount_id)} · ${escapeHtml(a.status)}</span>
                   ${a.superseded_by ? `<span class="badge">→ ${escapeHtml(a.superseded_by)}</span>` : ""}
                 </div>
+                ${a.formatted_value ? `<div style="font-weight:700; color:#f8fafc;">${escapeHtml(a.formatted_value)}</div>` : ""}
                 <div style="font-size:12px;">${escapeHtml(a.label)}: ${escapeHtml(a.value_text)}</div>
               </div>
             `).join("")}
@@ -1280,7 +1517,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div style="font-weight:600; color:#f8fafc;">${escapeHtml(ev.source_doc)}</div>
           ${ev.quote ? `<div class="quote">“${escapeHtml(ev.quote)}”</div>` : ""}
           <div class="mono" style="color:var(--dim); margin-top:4px;">${escapeHtml(ev.raw_path)} · sha256:${escapeHtml((ev.raw_sha256 || "").slice(0, 12))}</div>
-          ${ev.source_url ? `<div style="margin-top:5px;"><a class="src-link" href="${escapeHtml(ev.source_url)}" target="_blank" rel="noopener noreferrer">Open primary source ↗</a></div>` : ""}
+          ${ev.source_url ? `<div style="margin-top:5px;"><a class="src-link" href="${escapeHtml(ev.source_url)}" target="_blank" rel="noopener noreferrer">${ev.source_class === "press" ? "Open press source ↗" : "Open primary source ↗"}</a></div>` : ""}
         </div>
       `).join("");
 
@@ -1309,9 +1546,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <span style="color:var(--muted); font-weight:700;">→</span>
           <button class="entity-link" data-entity="${escapeHtml(receiver.id)}" type="button">${escapeHtml(receiver.display_name)}</button>
         </div>
+        <div style="font-size:12px; color:#cbd5e1; margin-bottom:6px;">${escapeHtml(e.plain_summary)}</div>
         <div class="badges">
           <span class="badge" style="border-color:${LAYER_COLOR[e.layer]}; color:${LAYER_COLOR[e.layer]}">${escapeHtml(e.flow_type)}</span>
-          <span class="badge">${escapeHtml(e.status)}</span>
+          <span class="badge">${escapeHtml(e.status_label)}</span>
           <span class="badge ${e.verified ? "ok" : "warn"}">${e.verified ? "verified" : "unverified"}</span>
           ${e.circular_tier ? `<span class="badge ${e.circular_tier}">${escapeHtml(e.circular_pair_id)}</span>` : ""}
         </div>
@@ -1338,19 +1576,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const dir = e.giver_id === n.id ? `→ ${NODE_BY_ID[e.receiver_id].display_name}` :
                     e.receiver_id === n.id ? `← ${NODE_BY_ID[e.giver_id].display_name}` :
                     `via ${NODE_BY_ID[e.giver_id].display_name} → ${NODE_BY_ID[e.receiver_id].display_name}`;
-        const cur = e.amounts.find(a => a.status === "current");
+        const cur = e.headline_amount;
+        const summaryText = cur
+          ? (cur.formatted_value ? `${cur.formatted_value} — ${cur.label}` : cur.label)
+          : e.plain_summary;
         return `
           <div class="card clickable" data-tie="${escapeHtml(e.tie_id)}">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <strong style="color:#f8fafc;">${escapeHtml(e.tie_id)} · ${escapeHtml(dir)}</strong>
+              <strong style="color:#f8fafc;">${escapeHtml(dir)}</strong>
               <span class="badge" style="border-color:${LAYER_COLOR[e.layer]}; color:${LAYER_COLOR[e.layer]}">${escapeHtml(e.flow_type)}</span>
             </div>
             <div class="badges">
-              <span class="badge">${escapeHtml(e.status)}</span>
+              <span class="badge">${escapeHtml(e.status_label)}</span>
               ${e.circular_tier ? `<span class="badge ${e.circular_tier}">${escapeHtml(e.circular_tier)}</span>` : ""}
-              ${cur ? `<span class="badge kind">${escapeHtml(cur.kind)}</span>` : ""}
+              ${cur ? `<span class="badge kind">${escapeHtml(cur.kind_label)}</span>` : ""}
             </div>
-            ${cur ? `<div style="font-size:11px; color:var(--muted);">${escapeHtml(cur.value_text.slice(0, 120))}${cur.value_text.length > 120 ? "…" : ""}</div>` : ""}
+            <div style="font-size:11px; color:var(--muted);">${escapeHtml(summaryText.slice(0, 120))}${summaryText.length > 120 ? "…" : ""}</div>
           </div>
         `;
       }).join("");
