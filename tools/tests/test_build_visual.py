@@ -160,6 +160,16 @@ class TestRepoVisualBuild(unittest.TestCase):
         self.assertEqual(meta["unverified_pair_count"], want_unv)
         resolved = sum(1 for e in payload["edges"] for ev in e["evidence"] if ev["source_url"].startswith(("http://", "https://")))
         self.assertEqual(resolved, len(evs))
+        # Every node carries a concise display_name without redundant parentheticals.
+        for n in payload["nodes"]:
+            self.assertTrue(n["display_name"], n["id"])
+            self.assertNotIn("(", n["display_name"], f"redundant parens in display_name: {n}")
+            self.assertLessEqual(len(n["display_name"]), 24, f"overlong display_name: {n}")
+
+    def test_format_display_name_fallbacks(self):
+        self.assertEqual(bv.format_display_name("spacex", "Space Exploration Technologies Corp. (SpaceX; xAI)"), "SpaceX")
+        self.assertEqual(bv.format_display_name("acme-ai-spv", "acme-ai-spv"), "Acme AI SPV")
+        self.assertEqual(bv.format_display_name("example", "Example Systems, Inc. (Example)"), "Example Systems")
 
 
 if __name__ == "__main__":
