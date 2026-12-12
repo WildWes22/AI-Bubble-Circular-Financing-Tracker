@@ -13,7 +13,7 @@ The tracked universe comprises the core AI infrastructure equity basket, major A
 
 ## SEC Filer Numbers (`cik`)
 
-Populated only from verified official sources named in `cik_source` (or looked up directly from SEC EDGAR's `company_tickers.json` by exact ticker via `tools/collect.py`, which archives the raw JSON file). Entities without SEC filings (private labs, SPVs, foreign-only issuers without US filings) remain blank and are observed through counterparties' filings.
+Populated only from verified official sources named in `cik_source` or looked up directly from SEC EDGAR's official `company_tickers.json` by exact ticker. Entities without SEC filings (private labs, SPVs, foreign-only issuers without US filings) remain blank and are observed through counterparties' filings.
 
 ## Columns
 

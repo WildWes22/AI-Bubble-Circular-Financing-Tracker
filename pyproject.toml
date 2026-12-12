@@ -3,20 +3,22 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ai-circular-financing-tracker"
-version = "0.1.0"
-description = "Deterministically verified, agent-assisted tracker of circular AI financing ties from primary SEC EDGAR filings."
+name = "ai-bubble-circular-financing-tracker"
+version = "0.2.0"
+description = "Deterministically verified relational dataset, circularity graph engine, and offline interactive visualization of AI infrastructure circular financing."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-# Core ingestion, parsing, circularity analysis, and validation scripts use the Python standard library only.
+# Core verification, circularity analysis, and visualization scripts use the Python standard library only.
 dependencies = []
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
-    "pyyaml>=6.0",
 ]
+
+[tool.setuptools]
+py-modules = []
 
 [tool.pytest.ini_options]
 testpaths = ["tools/tests"]

@@ -2,7 +2,7 @@
 
 One UTF-8 CSV per table under `data/`, with a header row, comma-separated, fields quoted where needed. Multi-value lists inside a field are separated by `;`. An unknown date is the literal `unknown`; an unknown numeric value is empty, never `0` (a disclosed zero is written explicitly as `0` alongside its verbatim `value_text`).
 
-Every factual row rests on a raw source file logged in `raw/manifest.tsv` and cited by an `evidence` or `holders` row. `tools/check.py` enforces all schema and integrity rules listed at the bottom of this document.
+Every factual row rests on a primary source document logged in `raw/manifest.tsv` with its original web URL and SHA-256 digest. `tools/verify.py` enforces all schema, foreign-key, manifest, and circularity rules listed at the bottom of this document.
 
 ## `entities.csv`
 
@@ -15,13 +15,14 @@ One row per party: a tracked company, an outside counterparty, a special-purpose
 | `kind` | enum | `public`, `private`, `spv`, `lessor` |
 | `ticker` | text | Exchange ticker, or empty |
 | `cik` | text | SEC filer number, no leading zeros, or empty |
-| `tracked` | bool | `true` if on `data/companies.csv` (filings collected); `false` for an outside counterparty added as a node |
+| `tracked` | bool | `true` for active tracked companies in `data/companies.csv`; `false` for outside counterparties and `considered`-only companies not actively tracked |
 | `list_membership` | list | Coverage lists: `basket`, `borrowers`, `capex`, `considered` |
+| `parent_id` | entity_id | Optional top-level parent entity when primary filings confirm subsidiary/affiliate consolidation |
 | `notes` | text | |
 
 ## `relationships.csv`
 
-One row per directional financing or purchase tie. Purchase commitments (`P1`, `P2`) are recorded as ties so `tools/circular.py` can detect bidirectional financing-and-purchase loops deterministically.
+One row per directional financing or purchase tie. Purchase and hosting commitments (`P1`, `P2`, `P3`) are recorded as ties so `tools/circular.py` can detect bidirectional financing-and-purchase loops and 3-hop chains deterministically.
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -29,7 +30,7 @@ One row per directional financing or purchase tie. Purchase commitments (`P1`, `
 | `giver_id` | entity_id | Party providing funds, credit support, or payment |
 | `receiver_id` | entity_id | Party receiving funds, credit support, or payment |
 | `intermediary_ids` | list | SPVs, lessors, or intermediary entities in the chain |
-| `flow_type` | enum | `T1` equity stake, `T1r` reverse equity, `T2` loan or note purchase, `T3` guarantee or backstop, `T4` capacity buyback, `T5` warrants, `T6` prepayment, `T7` chip-backed lending, `T8` sale-leaseback, `P1` hardware purchase or lease, `P2` cloud or compute capacity purchase |
+| `flow_type` | enum | `T1` equity stake, `T1r` reverse equity, `T2` loan or note purchase, `T3` guarantee or backstop, `T4` capacity buyback, `T5` warrants, `T6` prepayment, `T7` chip-backed lending, `T8` sale-leaseback, `P1` hardware purchase or lease, `P2` cloud or compute capacity purchase, `P3` hosting or colocation lease |
 | `direction` | text | Plain-language direction note when flow type alone is insufficient |
 | `bought` | text | Asset, hardware, or capacity purchased or leased, in the filing's words |
 | `overlap_group` | text | Shared key grouping related measures of one deal or vehicle; `unreconciled:<topic>` when two disclosures cannot be distinguished |
@@ -42,22 +43,22 @@ One row per directional financing or purchase tie. Purchase commitments (`P1`, `
 | `last_primary_read` | date | Most recent primary filing review date for this row |
 | `source_class` | enum | Highest-precedence source class: `filing`, `filing-derived`, `company_release`, `press` |
 | `verified` | bool | `true` once re-read and verified against a primary source file |
-| `funds_class` | enum | Fixed by `flow_type` (`rules/ties.md` section 3; enforced by `tools/check.py`): `core` = `T1`, `T2`, `T6`, `T7`; `o1_open` = `T3`, `T5`, `T1r`; `purchase` = `P1`, `P2`; `other` = `T4`, `T8` |
-| `circular_pair_id` | text | Computed exclusively by `tools/circular.py`: `CP-<a>-<b>:strict` or `CP-<a>-<b>:broad` per `rules/circular.md` |
-| `anthropic_coi` | bool | `true` where Anthropic is a party (explicit disclosure flag) |
+| `funds_class` | enum | Fixed by `flow_type` (`rules/ties.md` section 3; enforced by `tools/verify.py`): `core` = `T1`, `T2`, `T6`, `T7`; `contingent` = `T3`, `T5`, `T1r`; `purchase` = `P1`, `P2`, `P3`; `other` = `T4`, `T8` |
+| `circular_pair_id` | text | Computed exclusively by `tools/circular.py`: `CP-<a>-<b>:strict`, `CP-<a>-<b>:broad`, or `CP-<a>-<b>:unverified` per `rules/circular.md` |
 | `notes` | text | |
 
 ## `amounts.csv`
 
-One or more typed amounts per tie. Incompatible `kind`s are never summed (`rules/amounts.md`).
+One or more typed, unit-tagged amounts per tie. Incompatible `kind`s and incompatible `unit`s are never summed (`rules/amounts.md`).
 
 | Column | Type | Meaning |
 |---|---|---|
 | `amount_id` | id | `A` + four digits |
 | `tie_id` | tie_id | |
 | `label` | text | e.g. `NPA facility`, `guarantee cap`, `escrow held` |
-| `currency` | text | ISO currency code |
-| `value` | decimal | Numeric amount in base currency units (not millions), or empty |
+| `currency` | text | ISO currency code (required for monetary units; empty for non-monetary units) |
+| `unit` | enum | `USD`, `USD_per_month`, `USD_per_year`, `GBP`, `EUR`, `GW`, `MW`, `GPUs`, `shares`, `percent`, `none` |
+| `value` | decimal | Numeric amount in base unit (not millions), or empty (required empty when `unit=none`) |
 | `value_text` | text | Source's exact wording, unrounded, preserving qualifiers like "approximately" or "up to" |
 | `kind` | enum | `cap`, `facility_available`, `committed`, `drawn_outstanding`, `contract_value`, `target_mou`, `placement_at_assumed_price`, `cost`, `mark`, `notional_at_strike`, `intrinsic`, `filer_fair_value`, `escrow`, `other` |
 | `as_of` | date | Effective date described by the figure |
@@ -100,7 +101,7 @@ One row per source document per tie or amount claim.
 | `status` | enum | `verified`, `corroborated`, `single`, `relay`, `unconfirmed`, `contradicted` |
 | `origin_group` | text | Root source; syndicated copies sharing one root share one `origin_group` |
 | `quote` | text | Short verbatim excerpt from the source file |
-| `date_text` | text | Verbatim phrase in the raw file establishing `as_of` (e.g. `periodOfReport` for 13F tables). Verified against the raw file when populated. |
+| `date_text` | text | Verbatim phrase in the raw file establishing `as_of` (e.g. `periodOfReport` for 13F tables). Verified against the raw file when populated and present on disk. |
 | `verified` | bool | `true` once the quote is verified verbatim in the raw file |
 | `notes` | text | |
 
@@ -110,7 +111,7 @@ Append-only status and supersession history. Every modification or supersession 
 
 | Column | Type | Meaning |
 |---|---|---|
-| `event_id` | id | `V` + five digits |
+| `event_id` | id | `V` + five digits (stable append-only identifiers, never reused) |
 | `tie_id` | tie_id | |
 | `amount_id` | amount_id | Empty if the change is at tie level |
 | `event_date` | date or `unknown` | Date the event occurred |
@@ -121,40 +122,26 @@ Append-only status and supersession history. Every modification or supersession 
 | `evidence_id` | evidence_id | |
 | `note` | text | |
 
-## `pause_watch.csv`
-
-Tracks press claims that a financing or compute tie was paused, reduced, or terminated. Claims here never overwrite `relationships.csv` without primary-filing corroboration.
-
-| Column | Type | Meaning |
-|---|---|---|
-| `claim_id` | id | `C` + four digits |
-| `claim_text` | text | |
-| `stance` | enum | `pullback`, `continues`, `ended`, `no_indication`, `rejected` |
-| `reported_by` | text | |
-| `origin_group` | text | |
-| `status` | enum | Same values as `evidence.status` |
-| `published` | date or `unknown` | |
-| `as_of` | date or `unknown` | |
-| `evidence_id` | evidence_id | Saved source file |
-| `search_trail` | text | Query, outlet, date window, hit count |
-| `affects` | list | `tie_id`s |
-
 ## `financials.csv`
 
-Reserved table for tracked companies' period revenue, funding raised, and total debt extracted from official XBRL `companyfacts` (`filing-derived`). Never summed with tie amounts.
+Tracked companies' consolidated period revenue, total debt, and total funding raised extracted deterministically from periodic SEC Inline XBRL filings (`10-K`, `10-Q`, `20-F`, `40-F`). Never summed with tie amounts.
 
 | Column | Type | Meaning |
 |---|---|---|
 | `fin_id` | id | `F` + five digits |
-| `entity_id` | entity_id | |
-| `measure` | enum | `revenue`, `total_funding_raised`, `total_debt` |
-| `period_start` | date | |
-| `period_end` | date | |
+| `entity_id` | entity_id | Company slug in `data/companies.csv` |
+| `measure` | enum | `revenue`, `total_debt`, `total_funding_raised` |
+| `period_start` | date | Start of reporting period (equal to `period_end` for instant `total_debt`) |
+| `period_end` | date | End of reporting period or balance sheet date |
 | `value` | decimal | Base currency units |
-| `currency` | text | |
-| `value_text` | text | Verbatim figure and XBRL tag |
-| `xbrl_tag` | text | Source XBRL tag |
-| `evidence_id` | evidence_id | Raw companyfacts or filing file |
+| `currency` | text | 3-letter ISO currency code |
+| `value_text` | text | Verbatim figure text as filed |
+| `xbrl_tag` | text | Source XBRL tag(s) (`;`-separated when aggregated) |
+| `form` | text | SEC form type (`10-K`, `10-Q`, `20-F`, `40-F`, or `/A`) |
+| `published` | date | Filing date |
+| `accession` | text | SEC accession number with dashes |
+| `raw_path` | path | Path under `raw/` |
+| `raw_sha256` | hex | Must match `raw/manifest.tsv` |
 | `notes` | text | |
 
 ## `vehicles.csv`
@@ -205,16 +192,23 @@ Institutional holders of vehicle debt or equity, extracted from the holders' own
 | `verified` | bool | `true` once every populated text column is verified verbatim in the raw file |
 | `notes` | text | Fixed/floating rate, fair-value level, cross-filer differences, footnotes |
 
-## Rules Enforced by `tools/check.py`
+## Optional Tables
+
+- **`concentrations.csv`** (`conc_id` `K####`): SEC-filed customer and supplier concentration shares (e.g., named or anonymized `"Customer A"` revenue or purchase percentages), kept distinct from bilateral commitments in `relationships.csv` and excluded from `tools/circular.py`. Added to `data/` once populated and validated by `tools/verify.py` when present.
+- **`pause_watch.csv`** (`claim_id` `C####`): Press claims that a tie was paused, reduced, or terminated without altering `relationships.csv` absent primary-filing confirmation. Added to `data/` once populated and validated by `tools/verify.py` when present.
+
+## Rules Enforced by `tools/verify.py`
 
 1. Every ID is unique and matches its pattern; every foreign key resolves.
 2. Every `relationships` and non-computed `amounts` row has at least one `evidence` row.
-3. Every `evidence` row has `source_doc`, `source_class`, the three dates (date or `unknown`), a `raw_path` under `raw/`, and a `raw_sha256` equal to its manifest line (and to disk bytes when present).
-4. Every amount has `kind` and `value_text`; a computed amount has `formula` and `inputs`; non-ratio computed amounts never mix `kind`s.
+3. Every `evidence` row has `source_doc`, `source_class`, the three dates (date or `unknown`), a `raw_path` under `raw/`, and a `raw_sha256` matching `raw/manifest.tsv` (plus disk bytes and verbatim quote/date checks when the raw file is present on disk).
+4. Every amount has `kind`, `unit`, and `value_text`; currency matches monetary vs. non-monetary `unit`; `unit=none` has empty `value`; computed amounts have valid `formula`/`inputs` recomputing `value` within 1.0 and never mix distinct `kind`s or `unit`s unless the formula is a ratio.
 5. A single evidence row cannot carry status `corroborated`; corroboration requires two distinct `origin_group`s.
-6. `circular_pair_id` matches what `tools/circular.py` computes from `data/relationships.csv`.
+6. `circular_pair_id` matches what `tools/circular.py` computes from `data/relationships.csv` and `data/entities.csv`.
 7. Rows with status `ended` or `superseded` remain in the table; every superseded amount has `superseded_by` and a matching `events.csv` row.
-8. No file under `raw/` differs from `raw/manifest.tsv`, and no untracked file exists under `raw/`.
+8. Every file present under `raw/` matches its `raw/manifest.tsv` SHA-256 and byte count, and no untracked file exists under `raw/`.
 9. Every `vehicles` row references a `kind=spv` `program_id` and a `finances_entity_id` in `data/companies.csv`, valid `tie_ids`, and a non-empty `issuer_name`; every `holders` row references a valid `vehicle_id`.
-10. Every `holders` row has `holder_name`, `form`, `accession`, `instrument`, at least one of `par_text`/`value_text`, the three dates, `source_class` in `{filing, filing-derived}`, valid `raw_path` and `raw_sha256`, and (when `verified=true` and raw file is present) verbatim matches for all populated text columns.
-11. At most one `current` `holders` row per `(vehicle_id, holder, instrument, identifier)`; every `superseded` row points to a valid `superseded_by` row.
+10. Every `holders` row has `holder_name`, `form`, `accession`, `instrument`, at least one of `par_text`/`value_text`, the three dates, `source_class` in `{filing, filing-derived}`, valid `raw_path` and `raw_sha256` matching `raw/manifest.tsv`, at most one `current` row per `(vehicle_id, holder, instrument, identifier)`, and valid `superseded_by`.
+11. Every `financials` row has a unique `F#####` ID, valid `entity_id`, valid `measure` and period ordering (`period_start < period_end` for duration measures; `period_start == period_end` for instant `total_debt`), unique `(entity_id, measure, period_start, period_end)`, finite `value`, 3-letter ISO `currency`, non-empty `xbrl_tag`/`form`/`accession`, and `raw_sha256` matching `raw/manifest.tsv`.
+12. Every `entities.parent_id` (when set) references another entity without cycles.
+13. When `data/concentrations.csv` or `data/pause_watch.csv` is present, all table-specific schema, FK, manifest, and uniqueness rules are enforced.

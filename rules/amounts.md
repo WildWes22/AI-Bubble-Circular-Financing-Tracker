@@ -1,6 +1,6 @@
 # Rule: Amounts
 
-Governs how monetary figures, caps, facilities, equity stakes, warrants, and contract commitments are typed, formatted, computed, and versioned in `data/amounts.csv`.
+Governs how monetary figures, capacity commitments, caps, facilities, equity stakes, warrants, and contract commitments are typed, unit-tagged, formatted, computed, and versioned in `data/amounts.csv`.
 
 ## 1. Kinds, Kept Apart
 
@@ -19,13 +19,19 @@ Every amount has a `kind`. **Amounts of different kinds are never added together
 | `mark` | Shares held × official close on a stated date (computed) | |
 | `notional_at_strike` | Warrant shares × exercise price (computed) | |
 | `intrinsic` | `max(0, price - strike) * shares` (computed only with both inputs sourced) | |
-| `filer_fair_value` | Filer's own disclosed fair value | AMD's $1,097m non-cash warrant loss |
+| `filer_fair_value` | Filer's own disclosed fair value | Marvell's $8.1 billion warrant grant-date fair value (`A0172`) |
 | `escrow` | Collateral or escrow held against a guarantee | Nscale's $470.0m escrow as NVIDIA's recourse |
 | `other` | Other disclosed measure; `label` describes it | |
 
-## 2. Verbatim Filing Wording
+## 2. Explicit Units & Verbatim Filing Wording
 
-`value_text` holds the primary source's exact wording, unrounded, preserving qualifiers such as "approximately" and "up to". `value` holds the numeric figure in base currency units (not millions), or empty where the source states a range or non-point figure.
+Every amount row carries a `unit` from the fixed set `USD`, `USD_per_month`, `USD_per_year`, `GBP`, `EUR`, `GW`, `MW`, `GPUs`, `shares`, `percent`, or `none`:
+
+- Monetary units (`USD`, `USD_per_month`, `USD_per_year`, `GBP`, `EUR`) require matching ISO `currency`.
+- Non-monetary units (`GW`, `MW`, `GPUs`, `shares`, `percent`, `none`) require empty `currency`.
+- Qualitative or undisclosed figures use `unit=none` with empty `value`.
+
+`value_text` holds the primary source's exact wording, unrounded, preserving qualifiers such as "approximately" and "up to". `value` holds the numeric figure in base units (not millions), or empty where the source states a range or non-point figure.
 
 ## 3. Rules by Instrument
 
@@ -39,7 +45,7 @@ Every amount has a `kind`. **Amounts of different kinds are never added together
 
 ## 4. Computed Figures
 
-Computed rows set `is_computed=true`, `formula`, and `inputs` (semicolon-separated `amount_id`s). A computed amount inherits the lowest evidence status of its inputs. `tools/check.py` rejects any computed amount whose inputs mix different `kind`s unless its `formula` is a ratio (`/` or `÷`).
+Computed rows set `is_computed=true`, `formula`, and `inputs` (semicolon-separated `amount_id`s). A computed amount inherits the lowest evidence status of its inputs. `tools/verify.py` recomputes `formula` from its inputs and rejects any non-ratio computed amount whose inputs mix distinct `kind`s or distinct `unit`s.
 
 ## 5. Versioning & Supersession
 

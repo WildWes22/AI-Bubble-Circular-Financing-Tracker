@@ -1,25 +1,50 @@
-tie_id,giver_id,receiver_id,intermediary_ids,flow_type,direction,bought,overlap_group,status,deal_verb,press_verb,signed_date,closed_date,first_recorded,last_primary_read,source_class,verified,funds_class,circular_pair_id,anthropic_coi,notes
-T0001,nvidia,nscale,,T2,,,,signed,,,,,2026-11-18,,filing,false,core,,false,"Pair 1. Convertible notes; planning record: $2.0bn. Nscale S-1/A 12 Nov 2026. FIXTURE, not verified"
-T0002,nvidia,nscale,,T1,,,,signed,,,,,2026-11-18,,filing,false,core,,false,Pair 1. Shareholder (>5% after Series B). FIXTURE
-T0003,nvidia,nscale,,T3,,Ward County TX lease,,signed,,,2025-10-14,,2026-11-18,,filing,false,o1_open,,false,Pair 1. Lease guarantee up to $860.3m. FIXTURE
-T0004,nscale,nvidia,,P1,,NVIDIA GPUs via third-party OEMs,,signed,,,,,2026-11-18,,filing,false,purchase,,false,Pair 1. Nscale buys NVIDIA chips. FIXTURE
-T0005,nvidia,nscale,,T4,,reserved GPU cluster capacity,,signed,,,2025-07-01,,2026-11-18,,filing,false,other,,false,Pair 1. NVIDIA MSA $1.2bn: NVIDIA is Nscale's customer. T4 does not form a pair. FIXTURE
-T0006,openai,cerebras,,T2,,,,drawn,,,2026-01-01,,2026-11-18,,filing,false,core,,false,"Pair 2. Loan $1,004.6m, repayable in services. Cerebras 10-Q. FIXTURE"
-T0007,openai,cerebras,,P2,,compute services,,signed,,,,,2026-11-18,,filing,false,purchase,,false,Pair 2. Repayment in services means OpenAI takes Cerebras compute; recorded as a P2 purchase. FIXTURE; the leg's own filing terms to be read
-T0008,amazon,anthropic,,T2,,,,drawn,,,,,2026-11-18,,filing,false,core,,true,"Pair 3. Convertible notes $6,203m drawn at 30 Sep 2026. Anthropic S-1/A. FIXTURE"
-T0009,anthropic,amazon,,P2,,AWS compute capacity,,signed,,,,,2026-11-18,,filing,false,purchase,,true,Pair 3. Anthropic is Amazon's cloud customer. FIXTURE
-T0010,microsoft,nscale,,P2,,GPU capacity up to ~$43.8bn through 2033,,signed,,,,,2026-11-18,,filing,false,purchase,,false,Pair 4. Microsoft buys Nscale capacity. FIXTURE
-T0011,anthropic,nscale,,P2,,GPU capacity up to ~$44.6bn,,signed,,,2026-08-25,,2026-11-18,,filing,false,purchase,,true,Pair 4. Anthropic buys Nscale capacity. FIXTURE
-T0012,microsoft,anthropic,,T1,,,,announced,,,,,2026-11-18,,company_release,false,core,,true,"Microsoft up to $5bn into Anthropic, company release only. Status below the floor. FIXTURE"
-T0013,anthropic,microsoft,,P2,,Azure compute $30bn,,signed,,,,,2026-11-18,,filing,false,purchase,,true,Purchase leg; S-1 shows Microsoft compute >= $44.9bn. FIXTURE
-T0014,softbank,openai,,T1,,,,committed,,,,,2026-11-18,,press,false,core,,false,Pair 5. SoftBank funds OpenAI with $30bn of bridge loans it borrowed. No purchase leg from OpenAI to SoftBank is in the record. FIXTURE
-T0015,nvidia,openai,,T1,,,,committed,,,,,2026-11-18,,press,false,core,,false,OpenAI stake $30bn (press; filing pending). FIXTURE
-T0016,nvidia,openai,sb-energy,T3,,Ohio campus leases,,signed,,,2026-08-17,,2026-11-18,,filing,false,o1_open,,false,Guarantee capped at $105bn through lessor SB Energy. NVIDIA 8-K 17 Aug 2026. FIXTURE
-T0017,openai,nvidia,,P1,,NVIDIA AI compute infrastructure at the Ohio site,,signed,,,,,2026-11-18,,filing,false,purchase,,false,"Purchase leg: site hosts NVIDIA compute, OpenAI reimburses NVIDIA. FIXTURE"
-T0018,nvidia,coreweave,,T1,,,,closed,,,2026-01-01,,2026-11-18,,filing,false,core,,false,"$2.0bn private placement, CoreWeave 10-Q. FIXTURE"
-T0019,coreweave,nvidia,,P1,,NVIDIA GPUs,,signed,,,,,2026-11-18,,filing,false,purchase,,false,CoreWeave buys NVIDIA GPUs. FIXTURE
-T0020,nvidia,coreweave,,T4,,residual unsold capacity through 13 Apr 2032,,signed,,,2025-09-09,,2026-11-18,,filing,false,other,,false,"NVIDIA buys CoreWeave capacity, $6.3bn order form. T4, not a pair leg. FIXTURE"
-T0021,nvidia,anthropic,,T1,,,,announced,,,,,2026-11-18,,company_release,false,core,,true,"up to $10bn, company release. Below the status floor. FIXTURE"
-T0022,anthropic,nvidia,,P1,,Grace Blackwell and Vera Rubin systems up to 1 GW,,announced,,,,,2026-11-18,,company_release,false,purchase,,true,"Purchase leg, company release. Below the status floor. FIXTURE"
-T0023,nvidia,meta,,T1,,,,committed,,,,,2026-11-18,,company_release,false,core,,false,"$3bn into Meta's offering, NVIDIA release. FIXTURE"
-T0024,meta,nvidia,,P1,,NVIDIA infrastructure (intent),,announced,,,,,2026-11-18,,company_release,false,purchase,,false,Purchase leg is intent only. Below the status floor. FIXTURE
+tie_id,giver_id,receiver_id,intermediary_ids,flow_type,direction,bought,overlap_group,status,deal_verb,press_verb,signed_date,closed_date,first_recorded,last_primary_read,source_class,verified,funds_class,circular_pair_id,notes
+T0001,nvidia,nscale,,T2,,,,signed,,,,,2026-11-18,,filing,true,core,,Pair 1. Convertible notes; reference figure: $2.0bn. Nscale S-1/A 12 Nov 2026. (test fixture)
+T0002,nvidia,nscale,,T1,,,,signed,,,,,2026-11-18,,filing,true,core,,Pair 1. Shareholder (>5% after Series B). (test fixture)
+T0003,nvidia,nscale,,T3,,Ward County TX lease,,signed,,,2025-10-14,,2026-11-18,,filing,true,contingent,,Pair 1. Lease guarantee up to $860.3m. (test fixture)
+T0004,nscale,nvidia,,P1,,NVIDIA GPUs via third-party OEMs,,signed,,,,,2026-11-18,,filing,true,purchase,,Pair 1. Nscale buys NVIDIA chips. (test fixture)
+T0005,nvidia,nscale,,T4,,reserved GPU cluster capacity,,signed,,,2025-07-01,,2026-11-18,,filing,true,other,,Pair 1. NVIDIA MSA $1.2bn: NVIDIA is Nscale's customer. T4 does not form a pair. (test fixture)
+T0006,openai,cerebras,,T2,,,,drawn,,,2026-01-01,,2026-11-18,,filing,true,core,,"Pair 2. Loan $1,004.6m, repayable in services. Cerebras 10-Q. (test fixture)"
+T0007,openai,cerebras,,P2,,compute services,,signed,,,,,2026-11-18,,filing,true,purchase,,Pair 2. Repayment in services means OpenAI takes Cerebras compute; modeled as a P2 purchase. (test fixture)
+T0008,amazon,anthropic,,T2,,,,drawn,,,,,2026-11-18,,filing,true,core,,"Pair 3. Convertible notes $6,203m drawn at 30 Sep 2026. Anthropic S-1/A. (test fixture)"
+T0009,anthropic,amazon,,P2,,AWS compute capacity,,signed,,,,,2026-11-18,,filing,true,purchase,,Pair 3. Anthropic is Amazon's cloud customer. (test fixture)
+T0010,microsoft,nscale,,P2,,GPU capacity up to ~$43.8bn through 2033,,signed,,,,,2026-11-18,,filing,true,purchase,,Pair 4. Microsoft buys Nscale capacity. (test fixture)
+T0011,anthropic,nscale,,P2,,GPU capacity up to ~$44.6bn,,signed,,,2026-08-25,,2026-11-18,,filing,true,purchase,,Pair 4. Anthropic buys Nscale capacity. (test fixture)
+T0012,microsoft,anthropic,,T1,,,,announced,,,,,2026-11-18,,company_release,true,core,,"Pair 4 context: Microsoft up to $5bn into Anthropic, company release only. Status below the floor. (test fixture)"
+T0013,anthropic,microsoft,,P2,,Azure compute $30bn,,signed,,,,,2026-11-18,,filing,true,purchase,,Pair 4 context purchase leg: S-1 shows Microsoft compute >= $44.9bn. (test fixture)
+T0014,softbank,openai,,T1,,,,committed,,,,,2026-11-18,,press,true,core,,Pair 5. SoftBank funds OpenAI with $30bn of bridge loans it borrowed. No reciprocal purchase leg. (test fixture)
+T0015,nvidia,openai,,T1,,,,committed,,,,,2026-11-18,,press,true,core,,OpenAI stake $30bn (press-sourced scenario). (test fixture)
+T0016,nvidia,openai,sb-energy,T3,,Ohio campus leases,,signed,,,2026-08-17,,2026-11-18,,filing,true,contingent,,Guarantee capped at $105bn through lessor SB Energy. NVIDIA 8-K 17 Aug 2026. (test fixture)
+T0017,openai,nvidia,,P1,,NVIDIA AI compute infrastructure at the Ohio site,,signed,,,,,2026-11-18,,filing,true,purchase,,"Purchase leg: site hosts NVIDIA compute, OpenAI reimburses NVIDIA (modeled as P1). (test fixture)"
+T0018,nvidia,coreweave,,T1,,,,closed,,,2026-01-01,,2026-11-18,,filing,true,core,,"$2.0bn private placement, CoreWeave 10-Q. (test fixture)"
+T0019,coreweave,nvidia,,P1,,NVIDIA GPUs,,signed,,,,,2026-11-18,,filing,true,purchase,,CoreWeave buys NVIDIA GPUs. (test fixture)
+T0020,nvidia,coreweave,,T4,,residual unsold capacity through 13 Apr 2032,,signed,,,2025-09-09,,2026-11-18,,filing,true,other,,"NVIDIA buys CoreWeave capacity, $6.3bn order form. T4, not a pair leg. (test fixture)"
+T0021,nvidia,anthropic,,T1,,,,announced,,,,,2026-11-18,,company_release,true,core,,"up to $10bn, company release. Below the status floor. (test fixture)"
+T0022,anthropic,nvidia,,P1,,Grace Blackwell and Vera Rubin systems up to 1 GW,,announced,,,,,2026-11-18,,company_release,true,purchase,,"purchase leg, company release. Below the floor. (test fixture)"
+T0023,nvidia,meta,,T1,,,,committed,,,,,2026-11-18,,company_release,true,core,,"$3bn into Meta's offering, NVIDIA release. (test fixture)"
+T0024,meta,nvidia,,P1,,NVIDIA infrastructure (intent),,announced,,,,,2026-11-18,,company_release,true,purchase,,purchase leg is intent only. Below the floor. (test fixture)
+T0025,applied-digital,coreweave,,T5,,,,signed,,,,,2026-12-03,,filing,true,contingent,,Pair 6 (P3 hosting lease): Applied Digital grants CoreWeave warrants over its shares (DEF 14A 0001493152-26-044325). (test fixture)
+T0026,coreweave,applied-digital,,P3,,Polaris Forge 1 campus leases 400 MW,,signed,,,,,2026-12-03,,filing,true,purchase,,"Pair 6 (P3 hosting lease): CoreWeave leases hosting capacity from Applied Digital, three leases, ~$11bn contracted lease revenue. (test fixture)"
+T0027,chain-a,chain-b,,T1,,,,signed,,,,,2026-12-04,,filing,true,core,,Chain case 1: A funds B. (test fixture)
+T0028,chain-b,chain-c,,P1,,,,signed,,,,,2026-12-04,,filing,true,purchase,,Chain case 1: B buys from C. (test fixture)
+T0029,chain-c,chain-a,,P1,,,,closed,,,,,2026-12-04,,filing,true,purchase,,Chain case 1: C buys from A; the cycle closes: strict. (test fixture)
+T0030,open-a,open-b,,T1,,,,signed,,,,,2026-12-04,,filing,true,core,,Chain case 2: A funds B. (test fixture)
+T0031,open-b,open-c,,P1,,,,signed,,,,,2026-12-04,,filing,true,purchase,,Chain case 2: B buys from C; C does not buy from A: no chain. (test fixture)
+T0032,floor-a,floor-b,,T1,,,,signed,,,,,2026-12-04,,filing,true,core,,Chain case 3: A funds B. (test fixture)
+T0033,floor-b,floor-c,,P1,,,,signed,,,,,2026-12-04,,filing,true,purchase,,Chain case 3: B buys from C. (test fixture)
+T0034,floor-c,floor-a,,P1,,,,announced,,,,,2026-12-04,,filing,true,purchase,,"Chain case 3: C buys from A, announced only: below the floor, no chain. (test fixture)"
+T0035,two-a,two-b,,T1,,,,signed,,,,,2026-12-04,,filing,true,core,,Chain case 4: A funds B (pair AB with T0036). (test fixture)
+T0036,two-b,two-a,,P1,,,,signed,,,,,2026-12-04,,filing,true,purchase,,Chain case 4: B buys from A. (test fixture)
+T0037,two-b,two-c,,T5,,,,signed,,,,,2026-12-04,,filing,true,contingent,,Chain case 4: B grants C warrants (pair BC with T0038; broad). (test fixture)
+T0038,two-c,two-b,,P1,,,,signed,,,,,2026-12-04,,filing,true,purchase,,Chain case 4: C buys from B. (test fixture)
+T0039,two-c,two-a,,P1,,,,signed,,,,,2026-12-04,,filing,true,purchase,,"Chain case 4: C buys from A: the cycle A->B->C->A closes through the warrant leg, so the chain is broad; pairs AB (strict) and BC (broad) are still pairs. (test fixture)"
+T0040,trade-a,trade-b,,P1,,,,signed,,,,,2026-12-04,,filing,true,purchase,,Chain case 5: A buys from B. (test fixture)
+T0041,trade-b,trade-c,,P1,,,,signed,,,,,2026-12-04,,filing,true,purchase,,Chain case 5: B buys from C. (test fixture)
+T0042,trade-c,trade-a,,P1,,,,signed,,,,,2026-12-04,,filing,true,purchase,,Chain case 5: C buys from A; no funding leg: not a chain. (test fixture)
+T0043,unv-a,unv-b,,T1,,,,closed,,,,,2026-12-06,,filing,true,core,,Unverified case 1: filing-verified funding leg; purchase leg T0044 is company_release verified=false -> CP-unv-a-unv-b:unverified. (test fixture)
+T0044,unv-b,unv-a,,P1,,custom accelerators,,committed,,,,,2026-12-06,,company_release,false,purchase,,Unverified case 1: company-release purchase leg verified=false -> pair is :unverified. (test fixture)
+T0045,unv-c,unv-d,,T1,,,,signed,,,,,2026-12-06,,filing,true,core,,Unverified case 2: verified funding leg of 3-cycle. (test fixture)
+T0046,unv-d,unv-e,,P2,,cloud compute,,signed,,,,,2026-12-06,,filing,true,purchase,,Unverified case 2: verified purchase leg of 3-cycle. (test fixture)
+T0047,unv-e,unv-c,,P1,,accelerators,,committed,,,,,2026-12-06,,company_release,false,purchase,,Unverified case 2: closing leg is company_release verified=false -> CC-unv-c-unv-d-unv-e:unverified. (test fixture)
+T0048,unv-f,unv-g,,T1,,,,closed,,,,,2026-12-06,,company_release,false,core,,Unverified case 3: both legs verified=false -> CP-unv-f-unv-g:unverified. (test fixture)
+T0049,unv-g,unv-f,,P2,,cloud services,,signed,,,,,2026-12-06,,press,false,purchase,,Unverified case 3: both legs verified=false -> CP-unv-f-unv-g:unverified. (test fixture)
