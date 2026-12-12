@@ -20,7 +20,7 @@ Large-scale AI infrastructure buildouts increasingly rely on **vendor financing,
 
 This project addresses that problem through three core components (detailed in [ARCHITECTURE.md](ARCHITECTURE.md)):
 
-- **Primary-source provenance:** Every factual claim traces to an SEC filing (`10-K`, `10-Q`, `8-K`, `S-1`, `424B4`, `6-K`, `13D`/`13G`, `13F-HR`, `NPORT-P`) or official release pinned in `raw/manifest.tsv` with its original web URL and SHA-256 digest.
+- **Primary-source provenance:** Every factual claim traces to an SEC filing (`10-K`, `10-Q`, `8-K`, `S-1`, `424B4`, `6-K`, `13D`/`13G`, `13F-HR`, `NPORT-P`) or official release pinned in `raw/manifest.tsv` with its original web URL and SHA-256 digest (press-sourced rows are explicitly labeled `source_class=press` and kept `verified=false`).
 - **Typed, event-sourced financial schema:** Amounts are strictly typed across `14` `kind` values and `11` `unit` values (`rules/amounts.md`), never summed across incompatible kinds or units, with append-only supersession history in `data/events.csv`.
 - **Deterministic graph analysis & cross-layer verification:** Stdlib-only Python scripts recompute 2-hop circular pairs and 3-hop circular chains (`tools/circular.py`), prove `21/21` domain edge cases (`rules/tests/run_known_cases.py`), verify schema/FK/manifest/quote integrity offline (`tools/verify.py`), and build a self-contained interactive SVG explorer (`tools/build_visual.py`).
 
@@ -29,7 +29,7 @@ This project addresses that problem through three core components (detailed in [
 <!-- snapshot:start -->
 ## Verified Dataset Snapshot
 
-All counts below are generated directly from the checked-in CSV tables (`data/`) and verified by `tools/verify.py` and `tools/circular.py --check --chains`.
+All counts below reflect the checked-in CSV tables (`data/`), whose integrity and circularity are verified by `tools/verify.py` and `tools/circular.py --check --chains`.
 
 | Metric | Count | Source |
 |---|---|---|

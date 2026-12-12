@@ -34,7 +34,7 @@ This public showcase repository distributes the **complete verified dataset, dom
 
 ### ADR-01: Primary-Filing Ground Truth & Cryptographic Provenance
 - **Context:** Secondary financial commentary routinely conflates authorized credit caps, undrawn facilities, multi-year cloud spend commitments, and equity placements, or paraphrases critical qualifiers ("up to", "excluding interest", "undiscounted").
-- **Decision:** Every factual row cites a primary document recorded in append-only `raw/manifest.tsv` with its original source URL (`address`), HTTP status, byte size, SHA-256 hash, and UTC fetch timestamp. Primary SEC filings always govern over company releases or press coverage (`rules/sources.md`), and `value_text`/`quote` preserve verbatim rendered filing characters.
+- **Decision:** Every factual row cites a source document recorded in append-only `raw/manifest.tsv` with its original source URL (`address`), HTTP status, byte size, SHA-256 hash, and UTC fetch timestamp. Primary SEC filings always govern over company releases or press coverage (`rules/sources.md`), press-sourced rows are explicitly labeled `source_class=press` and kept `verified=false`, and `value_text`/`quote` preserve verbatim rendered filing characters.
 - **Verification:** `tools/verify.py` verifies manifest membership, `raw_sha256 == manifest.sha256` across all citation tables, zero untracked files under `raw/`, and full byte/SHA-256/verbatim-quote verification on every raw file present on disk (including the bundled NVIDIA 13F-HR XML fixture).
 
 ### ADR-02: Multi-Tier Circularity & 3-Hop Chain Classification
