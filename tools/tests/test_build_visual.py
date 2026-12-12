@@ -171,6 +171,36 @@ class TestRepoVisualBuild(unittest.TestCase):
         self.assertEqual(bv.format_display_name("acme-ai-spv", "acme-ai-spv"), "Acme AI SPV")
         self.assertEqual(bv.format_display_name("example", "Example Systems, Inc. (Example)"), "Example Systems")
 
+    def test_format_amount_headline_and_plain_summary(self):
+        self.assertEqual(bv.format_amount_headline("2920000000", "USD", "USD"), "$2.92B")
+        self.assertEqual(bv.format_amount_headline("1250000000", "USD_per_month", "USD"), "$1.25B / mo")
+        self.assertEqual(bv.format_amount_headline("325000", "GPUs", ""), "325,000 GPUs")
+        self.assertEqual(bv.format_amount_headline("", "shares", "", "58970907", "206.58"), "58.97M shares @ $206.58")
+        self.assertEqual(bv.format_amount_headline("", "shares", "", "2696678", "100.00"), "2.7M shares @ $100")
+        self.assertEqual(bv.format_amount_headline("", "none", ""), "")
+        # Every flow_type in FLOW_LABELS has singular and plural action templates.
+        self.assertEqual(set(bv.FLOW_ACTIONS.keys()), set(bv.FLOW_LABELS.keys()))
+        self.assertEqual(set(bv.FLOW_ACTIONS_PLURAL.keys()), set(bv.FLOW_LABELS.keys()))
+
+        # Escrow must never beat a primary cap; party-specific stake beats multi-party aggregate; warrant shares beat kind=other asset.
+        t3_pick = bv.pick_headline_amount("T3", [
+            {"amount_id": "A0016", "status": "current", "kind": "cap", "unit": "USD", "value": "", "formatted_value": "", "label": "lease guarantee", "cap_basis": ""},
+            {"amount_id": "A0111", "status": "current", "kind": "escrow", "unit": "USD", "value": "470000000", "formatted_value": "$470M", "label": "escrow", "cap_basis": ""},
+        ])
+        self.assertEqual(t3_pick["amount_id"], "A0016")
+
+        t1_pick = bv.pick_headline_amount("T1", [
+            {"amount_id": "A0138", "status": "current", "kind": "target_mou", "unit": "USD", "value": "5000000000", "formatted_value": "$5B", "label": "Cornerstone Investors aggregate", "cap_basis": "not NVIDIA alone"},
+            {"amount_id": "A0139", "status": "current", "kind": "target_mou", "unit": "USD", "value": "3000000000", "formatted_value": "$3B", "label": "NVIDIA stated share", "cap_basis": "NVIDIA share"},
+        ])
+        self.assertEqual(t1_pick["amount_id"], "A0139")
+
+        t5_pick = bv.pick_headline_amount("T5", [
+            {"amount_id": "A0197", "status": "current", "kind": "other", "unit": "shares", "value": "", "formatted_value": "2.7M shares @ $100", "label": "AWS Warrant shares", "cap_basis": ""},
+            {"amount_id": "A0208", "status": "current", "kind": "other", "unit": "USD", "value": "50000000", "formatted_value": "$50M", "label": "vested asset", "cap_basis": ""},
+        ])
+        self.assertEqual(t5_pick["amount_id"], "A0197")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
