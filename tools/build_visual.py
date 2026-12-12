@@ -18,6 +18,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +51,53 @@ FLOW_LABELS = {
 }
 
 CIRCULAR_TIERS = ("strict", "broad", "unverified")
+
+# Concise canvas labels for graph readability; full verbatim legal names remain in
+# data/entities.csv and are shown in node tooltips and the entity inspector.
+DISPLAY_NAMES = {
+    "amd": "AMD",
+    "cerebras": "Cerebras",
+    "chronoscale": "ChronoScale",
+    "el-paso-venture": "El Paso Venture",
+    "fluidstack": "Fluidstack",
+    "fluidstack-usa-ii": "Fluidstack USA II",
+    "fs-cs-1": "Abernathy JV",
+    "hyperion-spv": "Hyperion SPV",
+    "lambda": "Lambda",
+    "marvell": "Marvell",
+    "meta": "Meta",
+    "nebius": "Nebius",
+    "north-star-spv": "North Star SPV",
+    "nvidia": "NVIDIA",
+    "penguin-solutions": "Penguin Solutions",
+    "sb-energy": "SB Energy",
+    "softbank": "SoftBank",
+    "spacex": "SpaceX",
+    "unnamed-ai-clouds": "Unnamed AI Clouds",
+    "unnamed-customers": "Unnamed Customers",
+    "unnamed-ecosystem": "Unnamed Ecosystem",
+    "unnamed-supplier": "Unnamed Supplier",
+    "valor-equity-partners": "Valor Equity Partners",
+}
+
+_ACRONYMS = {"ai", "amd", "gpu", "hpc", "ii", "iii", "iren", "jv", "llc", "lp", "sb", "spv", "tsmc", "usa"}
+_LEGAL_SUFFIX_RE = re.compile(
+    r"(?:,?\s+(?:Inc\.?|Corp\.?|Corporation|LLC|L\.P\.|Ltd\.?|Holdings|Group))+$",
+    re.IGNORECASE,
+)
+
+
+def format_display_name(entity_id: str, raw_name: str) -> str:
+    """Return a concise canvas label while preserving verbatim raw_name separately."""
+    if entity_id in DISPLAY_NAMES:
+        return DISPLAY_NAMES[entity_id]
+    text = (raw_name or entity_id).strip()
+    if text == entity_id and "-" in text:
+        return " ".join(w.upper() if w.lower() in _ACRONYMS else w.capitalize() for w in text.split("-"))
+    cleaned = re.sub(r"\s*\([^)]*\)", "", text).strip()
+    cleaned = _LEGAL_SUFFIX_RE.sub("", cleaned).strip(" ,")
+    cleaned = re.sub(r"\s+", " ", cleaned)
+    return cleaned or text
 
 LAYER_BY_FLOW = {code: layer["id"] for layer in LAYERS for code in layer["codes"]}
 
@@ -265,10 +313,11 @@ def build_payload(root, commit=""):
     )
 
     nodes = []
-    entity_names = {}
+    entity_display_names = {}
     for e in entities_rows:
         eid = e["entity_id"]
-        entity_names[eid] = e["name"]
+        dname = format_display_name(eid, e["name"])
+        entity_display_names[eid] = dname
         comp = company_by_id.get(eid, {})
         strict_pairs = sorted(node_circular[eid]["strict"])
         broad_pairs = sorted(node_circular[eid]["broad"])
@@ -277,6 +326,7 @@ def build_payload(root, commit=""):
         nodes.append({
             "id": eid,
             "name": e["name"],
+            "display_name": dname,
             "kind": e["kind"],
             "ticker": e["ticker"],
             "cik": e["cik"],
@@ -295,7 +345,7 @@ def build_payload(root, commit=""):
 
     # Attach display names to circular pairs for quick-focus chips.
     for p in circular_pairs:
-        p["entity_names"] = [entity_names.get(eid, eid) for eid in p["entities"]]
+        p["entity_names"] = [entity_display_names.get(eid, eid) for eid in p["entities"]]
         p["label"] = " ↔ ".join(p["entity_names"])
 
     dates = sorted({e["effective_date"] for e in edges if e["effective_date"]})
@@ -845,8 +895,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (e.giver_id !== f && e.receiver_id !== f && !e.intermediary_ids.includes(f)) return false;
       }
       if (q) {
-        const g = NODE_BY_ID[e.giver_id]?.name.toLowerCase() || "";
-        const r = NODE_BY_ID[e.receiver_id]?.name.toLowerCase() || "";
+        const gn = NODE_BY_ID[e.giver_id];
+        const rn = NODE_BY_ID[e.receiver_id];
+        const g = ((gn?.display_name || "") + " " + (gn?.name || "")).toLowerCase();
+        const r = ((rn?.display_name || "") + " " + (rn?.name || "")).toLowerCase();
         const hit = e.tie_id.toLowerCase().includes(q) || g.includes(q) || r.includes(q) ||
                     e.giver_id.includes(q) || e.receiver_id.includes(q) ||
                     e.flow_type.toLowerCase().includes(q);
@@ -876,7 +928,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     });
     if (q) {
       DATA.nodes.forEach(n => {
-        if (n.name.toLowerCase().includes(q) || n.id.includes(q) || (n.ticker && n.ticker.toLowerCase().includes(q))) {
+        if (n.display_name.toLowerCase().includes(q) || n.name.toLowerCase().includes(q) || n.id.includes(q) || (n.ticker && n.ticker.toLowerCase().includes(q))) {
           ids.add(n.id);
         }
       });
@@ -1046,7 +1098,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             ? `<div class="tt-amt"><strong>${escapeHtml(curAmts[0].kind)}</strong>: ${escapeHtml(curAmts[0].value_text.slice(0, 110))}${curAmts[0].value_text.length > 110 ? "…" : ""}</div>`
             : "";
           showTooltip(evt, `
-            <div class="tt-title">${escapeHtml(e.tie_id)}: ${escapeHtml(NODE_BY_ID[e.giver_id].name)} → ${escapeHtml(NODE_BY_ID[e.receiver_id].name)}</div>
+            <div class="tt-title">${escapeHtml(e.tie_id)}: ${escapeHtml(NODE_BY_ID[e.giver_id].display_name)} → ${escapeHtml(NODE_BY_ID[e.receiver_id].display_name)}</div>
             <div class="tt-meta">${escapeHtml(e.flow_label)} · <strong>${escapeHtml(e.status)}</strong>${e.circular_tier ? ` · ${escapeHtml(e.circular_tier.toUpperCase())}` : ""}</div>
             ${amtLine}
           `);
@@ -1139,8 +1191,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
 
       g.addEventListener("mousemove", evt => {
+        const legalSub = n.name !== n.display_name ? `<div class="tt-meta">${escapeHtml(n.name)}</div>` : "";
         showTooltip(evt, `
-          <div class="tt-title">${escapeHtml(n.name)} ${n.ticker ? `<span class="mono">(${escapeHtml(n.ticker)})</span>` : ""}</div>
+          <div class="tt-title">${escapeHtml(n.display_name)} ${n.ticker ? `<span class="mono">(${escapeHtml(n.ticker)})</span>` : ""}</div>
+          ${legalSub}
           <div class="tt-meta">${n.tracked ? "Tracked" : "Counterparty"} · ${escapeHtml(n.kind)} · <strong>${n.tie_count}</strong> ties (${n.out_count} out, ${n.in_count} in)</div>
           <div class="tt-meta">Click to inspect · Double-click to focus</div>
         `);
@@ -1168,7 +1222,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         class: "node-label",
         opacity: dimmed ? 0.25 : 0.95
       });
-      lbl.textContent = n.name;
+      lbl.textContent = n.display_name;
       labelsLayer.appendChild(lbl);
     });
 
@@ -1251,9 +1305,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <button class="link-btn" id="clear-sel" type="button">Overview</button>
         </div>
         <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-          <button class="entity-link" data-entity="${escapeHtml(giver.id)}" type="button">${escapeHtml(giver.name)}</button>
+          <button class="entity-link" data-entity="${escapeHtml(giver.id)}" type="button">${escapeHtml(giver.display_name)}</button>
           <span style="color:var(--muted); font-weight:700;">→</span>
-          <button class="entity-link" data-entity="${escapeHtml(receiver.id)}" type="button">${escapeHtml(receiver.name)}</button>
+          <button class="entity-link" data-entity="${escapeHtml(receiver.id)}" type="button">${escapeHtml(receiver.display_name)}</button>
         </div>
         <div class="badges">
           <span class="badge" style="border-color:${LAYER_COLOR[e.layer]}; color:${LAYER_COLOR[e.layer]}">${escapeHtml(e.flow_type)}</span>
@@ -1264,7 +1318,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="kv">
           <span class="k">Flow type</span><span class="v">${escapeHtml(e.flow_label)}</span>
           <span class="k">Funds class</span><span class="v mono">${escapeHtml(e.funds_class)}</span>
-          ${e.intermediary_ids.length ? `<span class="k">Intermediary</span><span class="v">${e.intermediary_ids.map(id => `<button class="entity-link" data-entity="${escapeHtml(id)}" type="button">${escapeHtml(NODE_BY_ID[id]?.name || id)}</button>`).join(" ")}</span>` : ""}
+          ${e.intermediary_ids.length ? `<span class="k">Intermediary</span><span class="v">${e.intermediary_ids.map(id => `<button class="entity-link" data-entity="${escapeHtml(id)}" type="button">${escapeHtml(NODE_BY_ID[id]?.display_name || id)}</button>`).join(" ")}</span>` : ""}
           ${e.bought ? `<span class="k">Bought / asset</span><span class="v">${escapeHtml(e.bought)}</span>` : ""}
           ${e.deal_verb ? `<span class="k">Deal verb</span><span class="v">${escapeHtml(e.deal_verb)}</span>` : ""}
           <span class="k">Dates</span><span class="v mono">signed: ${escapeHtml(e.signed_date || "—")} · closed: ${escapeHtml(e.closed_date || "—")} · recorded: ${escapeHtml(e.first_recorded)}</span>
@@ -1281,9 +1335,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const n = NODE_BY_ID[state.selectedId];
       const connected = DATA.edges.filter(e => e.giver_id === n.id || e.receiver_id === n.id || e.intermediary_ids.includes(n.id));
       const tiesHtml = connected.map(e => {
-        const dir = e.giver_id === n.id ? `→ ${NODE_BY_ID[e.receiver_id].name}` :
-                    e.receiver_id === n.id ? `← ${NODE_BY_ID[e.giver_id].name}` :
-                    `via ${NODE_BY_ID[e.giver_id].name} → ${NODE_BY_ID[e.receiver_id].name}`;
+        const dir = e.giver_id === n.id ? `→ ${NODE_BY_ID[e.receiver_id].display_name}` :
+                    e.receiver_id === n.id ? `← ${NODE_BY_ID[e.giver_id].display_name}` :
+                    `via ${NODE_BY_ID[e.giver_id].display_name} → ${NODE_BY_ID[e.receiver_id].display_name}`;
         const cur = e.amounts.find(a => a.status === "current");
         return `
           <div class="card clickable" data-tie="${escapeHtml(e.tie_id)}">
@@ -1306,7 +1360,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <span class="sec-title">Entity Inspector</span>
           <button class="link-btn" id="clear-sel" type="button">Overview</button>
         </div>
-        <h2 style="margin:0 0 4px 0; font-size:16px; color:#f8fafc;">${escapeHtml(n.name)}</h2>
+        <h2 style="margin:0 0 4px 0; font-size:16px; color:#f8fafc;">${escapeHtml(n.display_name)}</h2>
         <div class="badges">
           <span class="badge">${escapeHtml(n.kind)}</span>
           <span class="badge ${n.tracked ? "ok" : ""}">${n.tracked ? "tracked" : "counterparty"}</span>
@@ -1319,6 +1373,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <button class="btn" id="btn-focus-this" type="button">Center in Company Focus</button>
         </div>
         <div class="kv">
+          ${n.name !== n.display_name ? `<span class="k">Filing name</span><span class="v">${escapeHtml(n.name)}</span>` : ""}
           <span class="k">Entity ID</span><span class="v mono">${escapeHtml(n.id)}</span>
           <span class="k">Ties</span><span class="v"><strong>${n.tie_count}</strong> total (${n.out_count} outgoing, ${n.in_count} incoming)</span>
           ${n.category ? `<span class="k">Category</span><span class="v">${escapeHtml(n.category)}</span>` : ""}
@@ -1467,8 +1522,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     // Company focus dropdown
     const sel = document.getElementById("company-select");
-    const sorted = [...DATA.nodes].sort((a, b) => b.tie_count - a.tie_count || a.name.localeCompare(b.name));
-    sel.innerHTML = sorted.map(n => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.name)} (${n.tie_count})</option>`).join("");
+    const sorted = [...DATA.nodes].sort((a, b) => b.tie_count - a.tie_count || a.display_name.localeCompare(b.display_name));
+    sel.innerHTML = sorted.map(n => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.display_name)} (${n.tie_count})</option>`).join("");
     if (NODE_BY_ID[state.focusEntity]) sel.value = state.focusEntity;
     else if (sorted.length) state.focusEntity = sorted[0].id;
     sel.addEventListener("change", () => focusCompany(sel.value));
